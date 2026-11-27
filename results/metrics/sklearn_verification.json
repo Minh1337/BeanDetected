@@ -1,0 +1,61 @@
+{
+  "fold_used": 0,
+  "results": [
+    {
+      "Algorithm": "KNN (k=7, euclidean, distance)",
+      "Custom_Accuracy": 0.9266266728195662,
+      "Sklearn_Accuracy": 0.9266266728195662,
+      "Acc_Diff": 0.0,
+      "Custom_Macro_F1": 0.937970798999415,
+      "Sklearn_Macro_F1": 0.937970798999415,
+      "F1_Diff": 0.0,
+      "Prediction_Agreement": 1.0,
+      "Custom_Train_s": 0.0018866000000343774,
+      "Sklearn_Train_s": 0.0008880000000317523,
+      "Custom_Infer_s": 0.4964407000002211,
+      "Sklearn_Infer_s": 0.09099900000001071
+    },
+    {
+      "Algorithm": "SVM (RBF, C=1.0, gamma=scale, OvR)",
+      "Custom_Accuracy": 0.9330872173511767,
+      "Sklearn_Accuracy": 0.9335486848177204,
+      "Acc_Diff": -0.00046146746654363024,
+      "Custom_Macro_F1": 0.946009904398883,
+      "Sklearn_Macro_F1": 0.9442874779493219,
+      "F1_Diff": 0.0017224264495611097,
+      "Prediction_Agreement": 0.9866174434702354,
+      "Custom_Train_s": 1.2831707999998798,
+      "Sklearn_Train_s": 0.3189770999997563,
+      "Custom_Infer_s": 0.21506700000009005,
+      "Sklearn_Infer_s": 0.26091730000007374
+    },
+    {
+      "Algorithm": "Decision Tree (gini, max_depth=10)",
+      "Custom_Accuracy": 0.9086294416243654,
+      "Sklearn_Accuracy": 0.9090909090909091,
+      "Acc_Diff": -0.00046146746654363024,
+      "Custom_Macro_F1": 0.9204991510636216,
+      "Sklearn_Macro_F1": 0.9216021169581311,
+      "F1_Diff": -0.0011029658945095333,
+      "Prediction_Agreement": 0.9926165205353022,
+      "Custom_Train_s": 0.4366405999999188,
+      "Sklearn_Train_s": 0.15206249999982901,
+      "Custom_Infer_s": 0.0021801999996569066,
+      "Sklearn_Infer_s": 0.0005027000001973647
+    },
+    {
+      "Algorithm": "Random Forest (n=50, max_depth=15, sqrt)",
+      "Custom_Accuracy": 0.9261652053530226,
+      "Sklearn_Accuracy": 0.9289340101522843,
+      "Acc_Diff": -0.0027688047992616704,
+      "Custom_Macro_F1": 0.937787370352498,
+      "Sklearn_Macro_F1": 0.9406601292208229,
+      "F1_Diff": -0.0028727588683248317,
+      "Prediction_Agreement": 0.9778495616059067,
+      "Custom_Train_s": 12.573905600000217,
+      "Sklearn_Train_s": 0.4406176000002233,
+      "Custom_Infer_s": 0.12417529999993349,
+      "Sklearn_Infer_s": 0.014100800000051095
+    }
+  ]
+}

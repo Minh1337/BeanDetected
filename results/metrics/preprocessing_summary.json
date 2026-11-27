@@ -1,0 +1,114 @@
+{
+  "raw_n_rows": 13611,
+  "dropped_exact_duplicates": 68,
+  "clean_n_rows": 13543,
+  "n_features": 16,
+  "feature_names": [
+    "Area",
+    "Perimeter",
+    "MajorAxisLength",
+    "MinorAxisLength",
+    "AspectRation",
+    "Eccentricity",
+    "ConvexArea",
+    "EquivDiameter",
+    "Extent",
+    "Solidity",
+    "roundness",
+    "Compactness",
+    "ShapeFactor1",
+    "ShapeFactor2",
+    "ShapeFactor3",
+    "ShapeFactor4"
+  ],
+  "classes": [
+    "BARBUNYA",
+    "BOMBAY",
+    "CALI",
+    "DERMASON",
+    "HOROZ",
+    "SEKER",
+    "SIRA"
+  ],
+  "label_mapping": {
+    "BARBUNYA": 0,
+    "BOMBAY": 1,
+    "CALI": 2,
+    "DERMASON": 3,
+    "HOROZ": 4,
+    "SEKER": 5,
+    "SIRA": 6
+  },
+  "train_size": 10834,
+  "test_size": 2709,
+  "train_ratio": 0.7999704644465776,
+  "test_ratio": 0.20002953555342243,
+  "train_class_distribution": {
+    "BARBUNYA": 1057,
+    "BOMBAY": 418,
+    "CALI": 1304,
+    "DERMASON": 2837,
+    "HOROZ": 1488,
+    "SEKER": 1621,
+    "SIRA": 2109
+  },
+  "test_class_distribution": {
+    "BARBUNYA": 265,
+    "BOMBAY": 104,
+    "CALI": 326,
+    "DERMASON": 709,
+    "HOROZ": 372,
+    "SEKER": 406,
+    "SIRA": 527
+  },
+  "n_cv_folds": 5,
+  "random_seed": 42,
+  "scaler_mean": {
+    "Area": 53017.52021414067,
+    "Perimeter": 854.6360145837197,
+    "MajorAxisLength": 319.78638094020704,
+    "MinorAxisLength": 202.32386307510245,
+    "AspectRation": 1.5808518133581937,
+    "Eccentricity": 0.7502356399506652,
+    "ConvexArea": 53736.11980801181,
+    "EquivDiameter": 252.96427320810767,
+    "Extent": 0.7498594738142677,
+    "Solidity": 0.9871524954844453,
+    "roundness": 0.8738665781273557,
+    "Compactness": 0.8004023274848183,
+    "ShapeFactor1": 0.006562432453458579,
+    "ShapeFactor2": 0.0017200760222630905,
+    "ShapeFactor3": 0.6444211456351189,
+    "ShapeFactor4": 0.9950664926246148
+  },
+  "scaler_std": {
+    "Area": 29354.510081558212,
+    "Perimeter": 214.4740128576455,
+    "MajorAxisLength": 85.71772199147269,
+    "MinorAxisLength": 45.04625178318022,
+    "AspectRation": 0.24518686775936255,
+    "Eccentricity": 0.09188780639364144,
+    "ConvexArea": 29801.676395159935,
+    "EquivDiameter": 59.27123906864485,
+    "Extent": 0.04872359378888943,
+    "Solidity": 0.004664544870661564,
+    "roundness": 0.0591640443355804,
+    "Compactness": 0.0614594158124103,
+    "ShapeFactor1": 0.0011288374862902682,
+    "ShapeFactor2": 0.0005960628394847162,
+    "ShapeFactor3": 0.09864888318441098,
+    "ShapeFactor4": 0.004364326813279571
+  },
+  "scaling_policy": {
+    "requires_scaling": [
+      "KNN",
+      "SVM",
+      "MLP"
+    ],
+    "scale_invariant": [
+      "Decision Tree",
+      "Random Forest"
+    ],
+    "reason": "KNN và SVM phụ thuộc trực tiếp vào khoảng cách/tích vô hướng trong không gian đặc trưng; MLP tối ưu bằng Gradient Descent cần phân bố đặc trưng cân bằng để hội tụ ổn định. Ngược lại, Decision Tree và Random Forest phân chia theo thứ tự đơn điệu (x_j <= threshold), nên bất biến với phép biến đổi tuyến tính dương như StandardScaler."
+  }
+}
