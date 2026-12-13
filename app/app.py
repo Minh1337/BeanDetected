@@ -301,7 +301,7 @@ elif page == "📊 Khám phá dữ liệu (EDA)":
             title=f"Scatter Plot tương tác: {fx} vs {fy}",
             height=540,
         )
-        st.plotly_chart(fig_sc, use_container_width=True)
+        st.plotly_chart(fig_sc, width="stretch")
 
     with tab4:
         st.markdown("**Kiểm chứng toán học trực tiếp công thức các đặc trưng suy dẫn trên 13.611 mẫu UCI:**")
@@ -377,23 +377,23 @@ elif page == "📈 So sánh hiệu suất & Biểu đồ":
     st.title("📈 So sánh hiệu suất 5 mô hình và Thư viện biểu đồ khoa học")
 
     st.subheader("1. Bảng tổng hợp hiệu suất trên tập Test độc lập (N = 2.709)")
+    fmt_map = {
+        "Accuracy": "{:.4f}",
+        "Precision Macro": "{:.4f}",
+        "Recall Macro": "{:.4f}",
+        "Macro-F1": "{:.4f}",
+        "Weighted-F1": "{:.4f}",
+        "ROC-AUC (OvR)": "{:.4f}",
+        "CV Macro-F1 Mean": "{:.4f}",
+        "CV Macro-F1 Std": "{:.4f}",
+        "Training Time (s)": "{:.3f}",
+        "Inference Time (s)": "{:.4f}",
+        "Inference (ms/mẫu)": "{:.4f}",
+        "Model Size (MB)": "{:.3f}",
+        "Memory (MB)": "{:.3f}",
+    }
     st.dataframe(
-        summary_df.style.format(
-            {
-                "Accuracy": "{:.4f}",
-                "Precision Macro": "{:.4f}",
-                "Recall Macro": "{:.4f}",
-                "Macro-F1": "{:.4f}",
-                "Weighted-F1": "{:.4f}",
-                "ROC-AUC (OvR)": "{:.4f}",
-                "CV Macro-F1 Mean": "{:.4f}",
-                "CV Macro-F1 Std": "{:.4f}",
-                "Training Time (s)": "{:.3f}",
-                "Inference Time (s)": "{:.4f}",
-                "Inference (ms/mẫu)": "{:.4f}",
-                "Memory (MB)": "{:.1f}",
-            }
-        ),
+        summary_df.style.format({k: v for k, v in fmt_map.items() if k in summary_df.columns}),
         width="stretch",
         hide_index=True,
     )
@@ -506,7 +506,7 @@ elif page == "🔮 Dự đoán giống đậu (1 mẫu / CSV)":
                 height=380,
             )
             fig_p.update_layout(showlegend=False, yaxis_range=[0, 108])
-            st.plotly_chart(fig_p, use_container_width=True)
+            st.plotly_chart(fig_p, width="stretch")
 
             # Compare all 5 models simultaneously on the same bean sample
             st.subheader("So sánh kết quả đồng thời của cả 5 mô hình trên cùng mẫu đậu")
@@ -542,7 +542,7 @@ elif page == "🔮 Dự đoán giống đậu (1 mẫu / CSV)":
             file_name="sample_beans_25.csv",
             mime="text/csv",
         )
-        csv_model = st.selectbox("Chọn mô hình dự đoán hàng loạt:", MODEL_NAMES, index=1, key="csv_model")
+        csv_model = st.selectbox("Chọn mô hình dự đoán hàng loạt:", MODEL_NAMES, index=MODEL_NAMES.index(str(best_row["Thuật toán"])), key="csv_model")
         uploaded_csv = st.file_uploader("Tải lên tệp CSV:", type=["csv"])
 
         if uploaded_csv is not None:
@@ -580,7 +580,7 @@ elif page == "🔮 Dự đoán giống đậu (1 mẫu / CSV)":
                 with c_left:
                     st.dataframe(cnt_df, width="stretch", hide_index=True)
                 with c_right:
-                    st.plotly_chart(px.pie(cnt_df, names="Giống đậu", values="Số lượng", title="Tỷ lệ giống đậu dự đoán"), use_container_width=True)
+                    st.plotly_chart(px.pie(cnt_df, names="Giống đậu", values="Số lượng", title="Tỷ lệ giống đậu dự đoán"), width="stretch")
 
                 st.dataframe(out_df.head(50), width="stretch", hide_index=True)
                 st.download_button(
@@ -604,7 +604,7 @@ elif page == "📷 Nhận diện từ ảnh (OpenCV)":
     )
 
     col_cfg1, col_cfg2, col_cfg3, col_cfg4 = st.columns(4)
-    img_model = col_cfg1.selectbox("Mô hình phân loại:", MODEL_NAMES, index=1, key="img_model")
+    img_model = col_cfg1.selectbox("Mô hình phân loại:", MODEL_NAMES, index=MODEL_NAMES.index(str(best_row["Thuật toán"])), key="img_model")
     bg_label_map = {
         "Tự động (Auto – hỗ trợ cả hạt rời & xếp dày)": "auto",
         "Nền tối / hạt sáng (chuẩn UCI & đậu trắng xếp dày)": "dark",

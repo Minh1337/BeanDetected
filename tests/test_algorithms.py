@@ -266,3 +266,36 @@ def test_all_ml_models_save_load_consistency(tmp_path: Path) -> None:
 
         assert np.array_equal(p1, p2), f"{name} prediction changed after save/load"
         assert np.allclose(pr1, pr2, atol=1e-10), f"{name} proba changed after save/load"
+
+
+def test_empty_input_and_diagnostics_edge_cases() -> None:
+    """Verify empty batch safety across all 5 models, SVM convergence diagnostics, and RF feature diversity."""
+    X, y = make_classification(
+        n_samples=150, n_features=6, n_informative=4, n_redundant=0, n_classes=3, random_state=99
+    )
+    # Append an exact monotonic duplicate of feature 0 to verify RF subsampling gives both non-zero importance
+    X_aug = np.column_stack([X, X[:, 0] * 2.0 + 1.0])
+    X_sc = StandardScaler().fit_transform(X_aug)
+    X_empty = np.empty((0, X_sc.shape[1]), dtype=np.float64)
+
+    models = [
+        CustomKNNClassifier(n_neighbors=5),
+        CustomSVMClassifier(C=1.0, kernel="rbf", max_iter=2000),
+        CustomDecisionTreeClassifier(max_depth=5, random_state=42),
+        CustomRandomForestClassifier(n_estimators=20, max_depth=6, max_features="sqrt", random_state=42, n_jobs=2),
+        BeanMLPClassifier(input_dim=X_sc.shape[1], hidden_dims=[32], num_classes=3, epochs=5, patience=5, random_state=42),
+    ]
+    for model in models:
+        model.fit(X_sc, y)
+        preds_empty = model.predict(X_empty)
+        probas_empty = model.predict_proba(X_empty)
+        assert preds_empty.shape == (0,)
+        assert probas_empty.shape == (0, 3)
+
+    svm_diag = models[1].get_training_diagnostics()
+    assert svm_diag["all_converged"] is True
+    assert svm_diag["converged_rate"] == 1.0
+
+    rf_imp = models[3].feature_importances_
+    assert rf_imp is not None
+    assert rf_imp[0] > 0.0 and rf_imp[-1] > 0.0

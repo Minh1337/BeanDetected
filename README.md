@@ -8,24 +8,24 @@ Dự án nghiên cứu khoa học cấp đại học triển khai hoàn chỉnh 
 
 ## 1. Tổng quan kết quả thực nghiệm (Tập Test độc lập, `N = 2.709`, Zero Data Leakage)
 
-| Thuật toán | Accuracy | Precision Macro | Recall Macro | Macro-F1 | Weighted-F1 | ROC-AUC (OvR) | 5-Fold CV Macro-F1 | Train Time | Infer Time |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **KNN** *(tự code NumPy)* | 91.92% | 93.34% | 92.94% | 93.09% | 91.93% | 0.9912 | 93.74% ± 0.42% | **0.001 s** | 0.492 s |
-| **SVM** *(tự code SMO/L-BFGS OvR)* | 92.14% | 93.32% | 92.96% | 93.13% | 92.16% | 0.9932 | **94.38% ± 0.49%** | 8.361 s | 0.201 s |
-| **Decision Tree** *(tự code CART)* | 90.22% | 91.41% | 91.26% | 91.32% | 90.21% | 0.9745 | 92.65% ± 0.75% | 0.427 s | **0.001 s** |
-| **Random Forest** *(tự code OOB)* | 92.06% | 93.31% | 93.12% | 93.21% | 92.07% | 0.9934 | 93.84% ± 0.66% | 46.817 s | 0.149 s |
-| **MLP** *(Deep Learning PyTorch)* | **92.62%** | **93.62%** | **93.65%** | **93.63%** | **92.63%** | **0.9953** | 94.30% ± 0.35% | 8.127 s | 0.005 s |
+| Thuật toán | Accuracy | Precision Macro | Recall Macro | Macro-F1 | Weighted-F1 | ROC-AUC (OvR) | 5-Fold CV Macro-F1 | Train Time | Infer Time | Model Size |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **KNN** *(tự code NumPy)* | 91.92% | 93.34% | 92.94% | 93.09% | 91.93% | 0.9912 | 93.74% ± 0.42% | **0.002 s** | 0.845 s | 1.488 MB |
+| **SVM** *(tự code SMO RBF OvR)* | **92.40%** | **93.57%** | 93.41% | **93.48%** | **92.41%** | 0.9928 | 94.35% ± 0.43% | 9.653 s | 0.240 s | 1.143 MB |
+| **Decision Tree** *(tự code CART)* | 90.22% | 91.41% | 91.26% | 91.32% | 90.21% | 0.9745 | 92.65% ± 0.75% | 0.877 s | **0.0018 s** | 0.109 MB |
+| **Random Forest** *(tự code OOB)* | 91.73% | 93.04% | 92.83% | 92.93% | 91.72% | 0.9911 | 93.89% ± 0.51% | 25.898 s | 0.138 s | 13.698 MB |
+| **MLP** *(Deep Learning PyTorch)* | **92.40%** | 93.38% | **93.42%** | 93.38% | 92.38% | **0.9952** | **94.36% ± 0.56%** | 26.354 s | 0.0018 s | **0.055 MB** |
 
 ### Kiểm chứng tính đúng đắn với Scikit-learn (trên cùng Fold 0 tập Train)
 - **KNN:** Trùng khớp dự đoán **100.00%** (`92.66%` vs `92.66%`).
-- **SVM (RBF OvR vs Sklearn SVC):** Trùng khớp **98.66%** (`94.60%` vs `94.43%` Macro-F1; sai khác tự nhiên giữa OvR 7 bộ và OvO 21 bộ).
+- **SVM (RBF OvR vs Sklearn SVC):** Trùng khớp **98.66%** (`94.60%` vs `94.43%` Macro-F1; sai khác tự nhiên giữa OvR 7 bộ và OvO 21 bộ; mô hình tối ưu `RBF, C=10, gamma='scale'` hội tụ **100% – 7/7 lớp OvR**).
 - **Decision Tree:** Trùng khớp **99.26%** (`90.86%` vs `90.91%`).
-- **Random Forest:** Trùng khớp **97.78%** (`92.62%` vs `92.89%`).
-- **Unit Test (Pytest):** **15/15** ca kiểm thử vượt qua (`tests/`).
+- **Random Forest:** Trùng khớp **97.78%** (`92.62%` vs `92.89%`; giữ đúng cơ chế Random Feature Selection `max_features=8 < 16`, cả 16/16 đặc trưng đều có Feature Importance dương).
+- **Unit Test (Pytest):** **16/16** ca kiểm thử vượt qua (`tests/`).
 
-Trong 5-Fold CV, MLP tách thêm một tập validation phân tầng từ phần train của từng fold để Early Stopping và chọn checkpoint. Fold validation bên ngoài chỉ dùng để chấm điểm cấu hình, tránh dùng cùng dữ liệu vừa chọn epoch vừa báo cáo điểm CV. Sau khi chọn siêu tham số bằng CV, mô hình cuối được đánh giá một lần trên tập Test độc lập.
+Trong 5-Fold CV, MLP tách thêm một tập validation phân tầng từ phần train của từng fold để Early Stopping và chọn checkpoint. Fold validation bên ngoài chỉ dùng để chấm điểm cấu hình, tránh dùng cùng dữ liệu vừa chọn epoch vừa báo cáo điểm CV. Sau khi chọn siêu tham số bằng CV (150 cấu hình duy nhất trên 5 mô hình, loại bỏ cấu hình lặp thừa), mô hình cuối được đánh giá một lần trên tập Test độc lập.
 
-Điểm đầu ra SVM được chuẩn hóa softmax từ decision margin để xếp hạng lớp; chúng không phải xác suất đã hiệu chuẩn. ROC-AUC của SVM vì vậy được tính từ các score xếp hạng này.
+Với SVM, `predict_proba()` áp dụng softmax lên vector decision margin để hiển thị điểm xếp hạng đã chuẩn hóa trên giao diện (không phải xác suất đã hiệu chuẩn), còn ROC-AUC đa lớp OvR được tính trực tiếp từ điểm biên thô `decision_function(X)`.
 
 ---
 
@@ -47,7 +47,7 @@ BeanDetected/
 │   ├── evaluation/                  # metrics.py (Accuracy, Macro-F1, CM, ROC-AUC OvR)
 │   ├── visualization/               # plots.py (xuất 18+ biểu đồ 300 DPI)
 │   └── utils/                       # config.py, logger.py, seed.py, io_utils.py
-├── experiments/                     # Kết quả 5-Fold CV thô của 168 cấu hình (*.csv)
+├── experiments/                     # Kết quả 5-Fold CV thô của 150 cấu hình duy nhất (*.csv)
 ├── saved_models/                    # 5 mô hình tốt nhất + preprocessor.joblib
 ├── results/
 │   ├── metrics/                     # JSON kết quả EDA, tiền xử lý, Test, ROC, Learning Curves
@@ -55,10 +55,10 @@ BeanDetected/
 │   ├── figures/                     # 25 biểu đồ khoa học PNG 300 DPI (7 EDA + 18 thực nghiệm)
 │   └── logs/                        # Nhật ký chạy pipeline
 ├── notebooks/                       # 8 Jupyter Notebooks đã thực thi có đầy đủ đầu ra
-├── app/app.py                       # Ứng dụng minh họa tiếng Việt Streamlit + OpenCV
+├── app/app.py                       # Ứng dụng minh họa tiếng Việt Streamlit + OpenCV (Watershed)
 ├── reports/                         # Báo cáo khoa học Word (.docx) đầy đủ 6 chương
 ├── docs/                            # ALGORITHM_PRINCIPLES.md & DEFENSE_QA.md
-├── tests/                           # 15 Unit Tests bằng Pytest
+├── tests/                           # 16 Unit Tests bằng Pytest
 ├── scripts/                         # Script làm mới MLP, sinh notebooks và báo cáo Word
 ├── main.py                          # CLI chạy toàn bộ hoặc từng giai đoạn pipeline
 ├── requirements.txt
@@ -87,7 +87,7 @@ python -m pytest -v tests/
 python main.py --stage eda          # Khám phá dữ liệu & 7 biểu đồ EDA (300 DPI)
 python main.py --stage preprocess   # Tiền xử lý chống Leakage, 80/20 split & 5-Fold CV
 python main.py --stage verify       # Đối chiếu 4 thuật toán tự code với Scikit-learn
-python main.py --stage train        # 5-Fold CV tuning (168 cấu hình) + đánh giá Test
+python main.py --stage train        # 5-Fold CV tuning (150 cấu hình duy nhất) + đánh giá Test
 python main.py --stage visualize    # Xuất 18 biểu đồ thực nghiệm 300 DPI
 
 # Hoặc chạy toàn bộ đầu-cuối:

@@ -22,7 +22,7 @@ class CustomKNNClassifier(BaseClassifier):
         n_neighbors: int = 5,
         metric: Literal["euclidean", "manhattan"] = "euclidean",
         weights: Literal["uniform", "distance"] = "uniform",
-        batch_size: int = 256,
+        batch_size: int = 128,
         eps: float = 1e-12,
     ) -> None:
         if n_neighbors < 1:
@@ -190,6 +190,8 @@ class CustomKNNClassifier(BaseClassifier):
             raise RuntimeError("Model must be fitted before calling predict_proba.")
         X_arr = np.asarray(X, dtype=np.float64)
         n_samples = X_arr.shape[0]
+        if n_samples == 0:
+            return np.empty((0, self.n_classes_), dtype=np.float64)
         all_probas = np.zeros((n_samples, self.n_classes_), dtype=np.float64)
 
         for start in range(0, n_samples, self.batch_size):
@@ -206,6 +208,8 @@ class CustomKNNClassifier(BaseClassifier):
             raise RuntimeError("Model must be fitted before calling predict.")
         X_arr = np.asarray(X, dtype=np.float64)
         n_samples = X_arr.shape[0]
+        if n_samples == 0:
+            return np.empty((0,), dtype=self.classes_.dtype)
         preds_encoded = np.empty(n_samples, dtype=np.int64)
 
         for start in range(0, n_samples, self.batch_size):

@@ -1,9 +1,11 @@
-"""JSON, filesystem, and memory measurement helpers."""
+"""JSON, filesystem, and memory/model-size measurement helpers."""
 
+import io
 import json
 import os
 from pathlib import Path
-from typing import Any, Union
+from typing import Any, Optional, Union
+import joblib
 import numpy as np
 
 
@@ -53,3 +55,24 @@ def measure_memory_mb() -> float:
         return float(proc.memory_info().rss) / (1024.0 * 1024.0)
     except Exception:
         return 0.0
+
+
+def measure_model_size_mb(model: Any, saved_path: Optional[Union[str, Path]] = None) -> float:
+    """Measure exact serialized model footprint in megabytes (fair across ML and PyTorch models)."""
+    if saved_path is not None:
+        p = Path(saved_path)
+        if p.exists():
+            return float(p.stat().st_size) / (1024.0 * 1024.0)
+
+    buf = io.BytesIO()
+    if hasattr(model, "model_") and hasattr(model, "save"):
+        import torch
+
+        payload = {
+            "state_dict": model.model_.state_dict() if model.model_ is not None else None,
+            "classes_": model.classes_.tolist() if getattr(model, "classes_", None) is not None else None,
+        }
+        torch.save(payload, buf)
+    else:
+        joblib.dump(model, buf)
+    return float(buf.tell()) / (1024.0 * 1024.0)

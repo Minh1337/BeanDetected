@@ -24,6 +24,12 @@ def _configure_plot_style() -> None:
     plt.rcParams["axes.unicode_minus"] = False
     plt.rcParams["figure.facecolor"] = "white"
     plt.rcParams["axes.facecolor"] = "white"
+    plt.rcParams["font.size"] = 11.5
+    plt.rcParams["axes.titlesize"] = 13.0
+    plt.rcParams["axes.labelsize"] = 11.5
+    plt.rcParams["xtick.labelsize"] = 10.5
+    plt.rcParams["ytick.labelsize"] = 10.5
+    plt.rcParams["legend.fontsize"] = 10.0
 
 
 def run_full_eda(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -114,7 +120,7 @@ def run_full_eda(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     palette = dict(zip(classes_sorted, sns.color_palette("tab10", n_colors=len(classes_sorted))))
 
     # Figure EDA-1: Class Distribution
-    fig, ax = plt.subplots(figsize=(10, 5.5))
+    fig, ax = plt.subplots(figsize=(8.8, 5.6))
     counts = df[target_col].value_counts().reindex(classes_sorted)
     bars = ax.bar(
         counts.index,
@@ -132,7 +138,7 @@ def run_full_eda(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
             f"{cnt:,}\n({pct:.1f}%)",
             ha="center",
             va="bottom",
-            fontsize=9.5,
+            fontsize=10.5,
             fontweight="bold",
         )
     ax.set_title(
@@ -141,29 +147,31 @@ def run_full_eda(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         fontweight="bold",
         pad=14,
     )
-    ax.set_xlabel("Giống đậu (Class)", fontsize=11)
-    ax.set_ylabel("Số lượng mẫu (hạt đậu)", fontsize=11)
-    ax.set_ylim(0, counts.max() * 1.18)
+    ax.set_xlabel("Giống đậu (Class)", fontsize=11.5)
+    ax.set_ylabel("Số lượng mẫu (hạt đậu)", fontsize=11.5)
+    ax.tick_params(axis="x", labelsize=10.5)
+    ax.set_ylim(0, counts.max() * 1.20)
     ax.grid(axis="y", linestyle="--", alpha=0.5)
     plt.tight_layout()
     fig.savefig(fig_dir / "eda_class_distribution.png", dpi=dpi, bbox_inches="tight")
     plt.close(fig)
 
     # Figure EDA-2: Histograms of all 16 features
-    fig, axes = plt.subplots(4, 4, figsize=(18, 14))
+    fig, axes = plt.subplots(4, 4, figsize=(13.2, 12.2))
     for idx, col in enumerate(feature_cols):
         ax = axes[idx // 4, idx % 4]
         sns.histplot(df[col], bins=40, kde=True, ax=ax, color="#2b6cb0", edgecolor="white", alpha=0.75)
-        ax.axvline(df[col].mean(), color="#e53e3e", linestyle="--", linewidth=1.2, label="Mean")
-        ax.axvline(df[col].median(), color="#38a169", linestyle=":", linewidth=1.4, label="Median")
-        ax.set_title(col, fontsize=11, fontweight="bold")
-        ax.set_xlabel(FEATURE_METADATA[col]["unit"], fontsize=8.5)
-        ax.set_ylabel("Tần suất", fontsize=8.5)
+        ax.axvline(df[col].mean(), color="#e53e3e", linestyle="--", linewidth=1.3, label="Mean")
+        ax.axvline(df[col].median(), color="#38a169", linestyle=":", linewidth=1.5, label="Median")
+        ax.set_title(col, fontsize=11.5, fontweight="bold")
+        ax.set_xlabel(FEATURE_METADATA[col]["unit"], fontsize=9.5)
+        ax.set_ylabel("Tần suất", fontsize=9.5)
+        ax.tick_params(labelsize=8.5)
         if idx == 0:
-            ax.legend(fontsize=8)
+            ax.legend(fontsize=8.8)
     fig.suptitle(
         "Phân phối (Histogram & KDE) của 16 đặc trưng hình dạng hạt đậu",
-        fontsize=15,
+        fontsize=14.5,
         fontweight="bold",
         y=1.01,
     )
@@ -172,7 +180,7 @@ def run_full_eda(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     plt.close(fig)
 
     # Figure EDA-3: Standardized Boxplot for outlier overview across all 16 features
-    fig, ax = plt.subplots(figsize=(14, 6.5))
+    fig, ax = plt.subplots(figsize=(10.5, 6.4))
     df_z = pd.DataFrame(X_std, columns=feature_cols)
     df_z_melt = df_z.melt(var_name="Đặc trưng", value_name="Giá trị chuẩn hóa (Z-score)")
     sns.boxplot(
@@ -183,26 +191,28 @@ def run_full_eda(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         legend=False,
         ax=ax,
         palette="viridis",
-        fliersize=2,
-        linewidth=1.0,
+        fliersize=2.2,
+        linewidth=1.1,
     )
     ax.set_title(
         "Biểu đồ Boxplot chuẩn hóa (Z-score) của 16 đặc trưng – Phân tích phân tán và ngoại lai",
-        fontsize=13,
+        fontsize=12.8,
         fontweight="bold",
         pad=12,
     )
-    ax.tick_params(axis="x", rotation=35)
-    ax.axhline(0, color="gray", linestyle="--", linewidth=0.8)
+    ax.set_xlabel("Đặc trưng", fontsize=11.5)
+    ax.set_ylabel("Giá trị chuẩn hóa (Z-score)", fontsize=11.5)
+    ax.tick_params(axis="x", rotation=35, labelsize=10)
+    ax.axhline(0, color="gray", linestyle="--", linewidth=0.9)
     plt.tight_layout()
     fig.savefig(fig_dir / "eda_feature_boxplots.png", dpi=dpi, bbox_inches="tight")
     plt.close(fig)
 
-    # Figure EDA-4: Boxplot by Class for top 6 discriminative features
+    # Figure EDA-4: Boxplot by Class for top 6 discriminative features (3x2 portrait layout for A4)
     top6_features = disc_df["Feature"].head(6).tolist()
-    fig, axes = plt.subplots(2, 3, figsize=(17, 10))
+    fig, axes = plt.subplots(3, 2, figsize=(11.2, 12.6))
     for idx, col in enumerate(top6_features):
-        ax = axes[idx // 3, idx % 3]
+        ax = axes[idx // 2, idx % 2]
         sns.boxplot(
             data=df,
             x=target_col,
@@ -212,15 +222,16 @@ def run_full_eda(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
             order=classes_sorted,
             palette=palette,
             ax=ax,
-            fliersize=1.5,
+            fliersize=1.8,
         )
-        ax.set_title(f"{col} theo giống đậu", fontsize=11.5, fontweight="bold")
+        ax.set_title(f"{col} theo giống đậu", fontsize=12.5, fontweight="bold")
         ax.set_xlabel("")
-        ax.set_ylabel(f"{col} ({FEATURE_METADATA[col]['unit']})", fontsize=9.5)
-        ax.tick_params(axis="x", rotation=30)
+        ax.set_ylabel(f"{col} ({FEATURE_METADATA[col]['unit']})", fontsize=10.5)
+        ax.tick_params(axis="x", rotation=28, labelsize=9.8)
+        ax.tick_params(axis="y", labelsize=9.8)
     fig.suptitle(
         "Phân bố 6 đặc trưng có khả năng phân biệt cao nhất (theo ANOVA F-score) giữa 7 giống đậu",
-        fontsize=14,
+        fontsize=13.5,
         fontweight="bold",
         y=1.01,
     )
@@ -229,7 +240,7 @@ def run_full_eda(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     plt.close(fig)
 
     # Figure EDA-5: Correlation Heatmap
-    fig, ax = plt.subplots(figsize=(13.5, 11))
+    fig, ax = plt.subplots(figsize=(11.2, 10.0))
     mask = np.triu(np.ones_like(corr_mat, dtype=bool), k=1)
     sns.heatmap(
         corr_mat,
@@ -242,16 +253,17 @@ def run_full_eda(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         vmax=1.0,
         square=True,
         linewidths=0.5,
-        cbar_kws={"shrink": 0.8, "label": "Hệ số tương quan Pearson (r)"},
-        annot_kws={"size": 8},
+        cbar_kws={"shrink": 0.82, "label": "Hệ số tương quan Pearson (r)"},
+        annot_kws={"size": 8.8},
         ax=ax,
     )
     ax.set_title(
         "Ma trận tương quan Pearson giữa 16 đặc trưng hình dạng hạt đậu",
-        fontsize=14,
+        fontsize=13.5,
         fontweight="bold",
         pad=14,
     )
+    ax.tick_params(labelsize=9.8)
     plt.tight_layout()
     fig.savefig(fig_dir / "eda_correlation_heatmap.png", dpi=dpi, bbox_inches="tight")
     plt.close(fig)
@@ -263,7 +275,7 @@ def run_full_eda(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         ("ShapeFactor1", "ShapeFactor3"),
         ("Perimeter", "Compactness"),
     ]
-    fig, axes = plt.subplots(2, 2, figsize=(15, 12))
+    fig, axes = plt.subplots(2, 2, figsize=(11.2, 10.2))
     sample_df = df.sample(n=min(4000, len(df)), random_state=int(cfg["project"]["random_seed"]))
     for idx, (fx, fy) in enumerate(scatter_pairs):
         ax = axes[idx // 2, idx % 2]
@@ -272,20 +284,21 @@ def run_full_eda(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
             ax.scatter(
                 sub[fx],
                 sub[fy],
-                s=12,
+                s=14,
                 alpha=0.55,
                 label=cls,
                 color=palette[cls],
                 edgecolors="none",
             )
-        ax.set_title(f"{fx} vs {fy}", fontsize=11.5, fontweight="bold")
-        ax.set_xlabel(f"{fx} ({FEATURE_METADATA[fx]['unit']})", fontsize=9.5)
-        ax.set_ylabel(f"{fy} ({FEATURE_METADATA[fy]['unit']})", fontsize=9.5)
+        ax.set_title(f"{fx} vs {fy}", fontsize=12.5, fontweight="bold")
+        ax.set_xlabel(f"{fx} ({FEATURE_METADATA[fx]['unit']})", fontsize=10.5)
+        ax.set_ylabel(f"{fy} ({FEATURE_METADATA[fy]['unit']})", fontsize=10.5)
+        ax.tick_params(labelsize=9.5)
         if idx == 0:
-            ax.legend(title="Giống đậu", markerscale=1.8, fontsize=8.5, title_fontsize=9)
+            ax.legend(title="Giống đậu", markerscale=1.8, fontsize=9.2, title_fontsize=9.8)
     fig.suptitle(
         "Biểu đồ phân tán (Scatter Plot) của các cặp đặc trưng hình dạng tiêu biểu",
-        fontsize=14,
+        fontsize=13.5,
         fontweight="bold",
         y=1.01,
     )
@@ -293,44 +306,45 @@ def run_full_eda(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     fig.savefig(fig_dir / "eda_scatter_plots.png", dpi=dpi, bbox_inches="tight")
     plt.close(fig)
 
-    # Figure EDA-7: PCA 2D and 3D visualization
-    fig = plt.figure(figsize=(16, 6.8))
-    ax1 = fig.add_subplot(1, 2, 1)
+    # Figure EDA-7: PCA 2D and 3D visualization (2x1 stacked for A4 readability)
+    fig = plt.figure(figsize=(9.2, 11.2))
+    ax1 = fig.add_subplot(2, 1, 1)
     pca_df = pd.DataFrame(
         {"PC1": X_pca3[:, 0], "PC2": X_pca3[:, 1], "PC3": X_pca3[:, 2], target_col: df[target_col].values}
     )
     pca_sample = pca_df.sample(n=min(5000, len(pca_df)), random_state=int(cfg["project"]["random_seed"]))
     for cls in classes_sorted:
         sub = pca_sample[pca_sample[target_col] == cls]
-        ax1.scatter(sub["PC1"], sub["PC2"], s=10, alpha=0.55, label=cls, color=palette[cls])
+        ax1.scatter(sub["PC1"], sub["PC2"], s=13, alpha=0.55, label=cls, color=palette[cls])
     ax1.set_title(
         f"PCA 2D (Tổng phương sai giữ lại: {100.0 * (pca_var[0] + pca_var[1]):.2f}%)",
-        fontsize=12,
+        fontsize=12.5,
         fontweight="bold",
     )
-    ax1.set_xlabel(f"PC1 ({100.0 * pca_var[0]:.2f}%)", fontsize=10.5)
-    ax1.set_ylabel(f"PC2 ({100.0 * pca_var[1]:.2f}%)", fontsize=10.5)
-    ax1.legend(title="Giống đậu", markerscale=2.0, fontsize=8.5)
+    ax1.set_xlabel(f"PC1 ({100.0 * pca_var[0]:.2f}%)", fontsize=11)
+    ax1.set_ylabel(f"PC2 ({100.0 * pca_var[1]:.2f}%)", fontsize=11)
+    ax1.legend(title="Giống đậu", markerscale=2.0, fontsize=9.5, title_fontsize=10, ncol=2)
 
-    ax2 = fig.add_subplot(1, 2, 2, projection="3d")
+    ax2 = fig.add_subplot(2, 1, 2, projection="3d")
     for cls in classes_sorted:
         sub = pca_sample[pca_sample[target_col] == cls]
-        ax2.scatter(sub["PC1"], sub["PC2"], sub["PC3"], s=8, alpha=0.45, label=cls, color=palette[cls])
+        ax2.scatter(sub["PC1"], sub["PC2"], sub["PC3"], s=10, alpha=0.48, label=cls, color=palette[cls])
     ax2.set_title(
         f"PCA 3D (Tổng phương sai giữ lại: {100.0 * sum(pca_var):.2f}%)",
-        fontsize=12,
+        fontsize=12.5,
         fontweight="bold",
+        pad=10,
     )
-    ax2.set_xlabel(f"PC1 ({100.0 * pca_var[0]:.1f}%)", fontsize=9.5)
-    ax2.set_ylabel(f"PC2 ({100.0 * pca_var[1]:.1f}%)", fontsize=9.5)
-    ax2.set_zlabel(f"PC3 ({100.0 * pca_var[2]:.1f}%)", fontsize=9.5)
+    ax2.set_xlabel(f"PC1 ({100.0 * pca_var[0]:.1f}%)", fontsize=10.5, labelpad=6)
+    ax2.set_ylabel(f"PC2 ({100.0 * pca_var[1]:.1f}%)", fontsize=10.5, labelpad=6)
+    ax2.set_zlabel(f"PC3 ({100.0 * pca_var[2]:.1f}%)", fontsize=10.5, labelpad=6)
     ax2.view_init(elev=22, azim=42)
 
     fig.suptitle(
         "Trực quan hóa khả năng phân tách giữa 7 giống đậu bằng PCA 2D và 3D",
-        fontsize=14,
+        fontsize=13.5,
         fontweight="bold",
-        y=1.01,
+        y=1.005,
     )
     plt.tight_layout()
     fig.savefig(fig_dir / "eda_pca_2d_3d.png", dpi=dpi, bbox_inches="tight")

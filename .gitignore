@@ -23,6 +23,7 @@ coverage.xml
 .DS_Store
 Thumbs.db
 *.tmp
+*.lnk
 ~$*.docx
 data/images/*.exe
 data/images/*.winmd

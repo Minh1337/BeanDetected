@@ -172,13 +172,14 @@ class CustomDecisionTreeClassifier(BaseClassifier):
         best_thresh: Optional[float] = None
 
         min_leaf = self.min_samples_leaf
+        row_idx = np.arange(n_samples)
         left_sizes = np.arange(1, n_samples, dtype=np.float64)
         right_sizes = float(n_samples) - left_sizes
         size_valid = (left_sizes >= min_leaf) & (right_sizes >= min_leaf)
 
         for feat_idx in feature_indices:
             col = X[:, feat_idx]
-            order = np.argsort(col, kind="mergesort")
+            order = np.argsort(col)
             col_sorted = col[order]
 
             # Skip constant feature
@@ -194,7 +195,7 @@ class CustomDecisionTreeClassifier(BaseClassifier):
             y_sorted = y_encoded[order]
             # Cumulative class counts for all prefix splits
             one_hot = np.zeros((n_samples, self.n_classes_), dtype=np.float64)
-            one_hot[np.arange(n_samples), y_sorted] = 1.0
+            one_hot[row_idx, y_sorted] = 1.0
             cum_counts = np.cumsum(one_hot, axis=0)[:-1]
 
             valid_idx = np.where(valid_mask)[0]
@@ -342,6 +343,8 @@ class CustomDecisionTreeClassifier(BaseClassifier):
         if self.root_ is None or self.classes_ is None:
             raise RuntimeError("Decision Tree must be fitted before calling predict_proba.")
         X_arr = np.asarray(X, dtype=np.float64)
+        if X_arr.shape[0] == 0:
+            return np.empty((0, self.n_classes_), dtype=np.float64)
         out = np.zeros((X_arr.shape[0], self.n_classes_), dtype=np.float64)
         self._predict_proba_recursive(
             self.root_, X_arr, np.arange(X_arr.shape[0], dtype=np.int64), out

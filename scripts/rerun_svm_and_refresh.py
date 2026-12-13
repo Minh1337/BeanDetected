@@ -34,13 +34,16 @@ def main() -> None:
     roc_data = load_json(metrics_dir / "roc_curves_ovr.json")
     lc_data = load_json(metrics_dir / "learning_curves.json")
 
-    best_row = df_svm.loc[df_svm["cv_macro_f1_mean"].idxmax()]
+    conv_df = df_svm[df_svm["cv_converged_rate"] >= 0.95] if "cv_converged_rate" in df_svm.columns else df_svm
+    sel_df = conv_df if len(conv_df) > 0 else df_svm
+    best_row = sel_df.loc[sel_df["cv_macro_f1_mean"].idxmax()]
     final["cv_best_summary"]["SVM"] = {
         "cv_acc_mean": float(best_row["cv_acc_mean"]),
         "cv_acc_std": float(best_row["cv_acc_std"]),
         "cv_macro_f1_mean": float(best_row["cv_macro_f1_mean"]),
         "cv_macro_f1_std": float(best_row["cv_macro_f1_std"]),
         "n_configs_tested": int(len(df_svm)),
+        "n_sweep_rows": int(len(df_svm)),
     }
     final["best_hyperparameters"]["SVM"] = best_svm
     save_json(final["best_hyperparameters"], metrics_dir / "best_hyperparameters.json")
@@ -99,7 +102,7 @@ def main() -> None:
                 "Training Time (s)": tm["train_time_sec"],
                 "Inference Time (s)": tm["inference_time_sec"],
                 "Inference (ms/mẫu)": tm["inference_ms_per_sample"],
-                "Memory (MB)": tm["memory_mb"],
+                "Model Size (MB)": tm.get("model_size_mb", tm["memory_mb"]),
             }
         )
         ba_rows.append(

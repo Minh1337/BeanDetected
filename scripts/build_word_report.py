@@ -1,11 +1,13 @@
 """Generate publication-grade Vietnamese Word Scientific Report (.docx) strictly from real experiment outputs."""
 
+import platform
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
+import torch
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -274,7 +276,7 @@ def build_word_report() -> Path:
             ["Mô hình Deep Learning", f"PyTorch MLP ({diag['MLP']['device'].upper()}, Early Stopping, LR Scheduler, Checkpoint)"],
             ["Chiến lược đánh giá", "Stratified 80/20 Split (seed=42) + Stratified 5-Fold CV chống Data Leakage, ưu tiên Macro-F1"],
             ["Kết quả tốt nhất (Test)", f"{best_model_name}: Accuracy = {best_acc:.2f}%, Macro-F1 = {best_f1:.2f}%, ROC-AUC = {best_auc:.4f}"],
-            ["Sản phẩm kèm theo", "Mã nguồn module, 15 Unit Tests (Pytest), 8 Jupyter Notebooks, Ứng dụng Streamlit + OpenCV"],
+            ["Sản phẩm kèm theo", "Mã nguồn module, 16 Unit Tests (Pytest), 8 Jupyter Notebooks, Ứng dụng Streamlit + OpenCV (Watershed)"],
         ],
         caption="Thông tin tổng quan dự án nghiên cứu",
         font_size=10.0,
@@ -291,8 +293,8 @@ def build_word_report() -> Path:
         doc,
         f"Phân loại chính xác giống đậu khô đóng vai trò then chốt trong kiểm soát chất lượng nông sản, chọn giống và tự động hóa dây chuyền chế biến. "
         f"Nghiên cứu này xây dựng hoàn chỉnh một quy trình khoa học dữ liệu có khả năng tái lập trên bộ dữ liệu chính thức Dry Bean Dataset – UCI (13.611 mẫu, 16 đặc trưng hình học, 7 giống đậu: BARBUNYA, BOMBAY, CALI, DERMASON, HOROZ, SEKER và SIRA). "
-        f"Điểm nổi bật về mặt học thuật của nghiên cứu là toàn bộ bốn thuật toán học máy truyền thống (KNN, SVM giải đối ngẫu SMO bậc hai One-vs-Rest, Decision Tree CART và Random Forest) đều được tự cài đặt từ đầu bằng NumPy, đối chiếu trực tiếp với Scikit-learn (độ tương đồng dự đoán từ 97,78% đến 100,00%) và kiểm thử đơn vị tự động (15/15 bài kiểm thử đạt). "
-        f"Bên cạnh đó, mô hình học sâu Multi-Layer Perceptron (MLP) được xây dựng trên PyTorch với tăng tốc GPU CUDA, kết hợp Early Stopping, Model Checkpoint và Learning Rate Scheduler."
+        f"Điểm nổi bật về mặt học thuật của nghiên cứu là toàn bộ bốn thuật toán học máy truyền thống (KNN, SVM giải đối ngẫu SMO bậc hai One-vs-Rest, Decision Tree CART và Random Forest) đều được tự cài đặt từ đầu bằng NumPy, đối chiếu trực tiếp với Scikit-learn (độ tương đồng dự đoán từ 97,78% đến 100,00%) và kiểm thử đơn vị tự động (16/16 bài kiểm thử đạt). "
+        f"Bên cạnh đó, mô hình học sâu Multi-Layer Perceptron (MLP) được xây dựng trên PyTorch (hỗ trợ tự động tăng tốc GPU CUDA hoặc CPU), kết hợp Early Stopping, Model Checkpoint và Learning Rate Scheduler."
     )
     _add_p(
         doc,
@@ -440,7 +442,7 @@ def build_word_report() -> Path:
     _add_formula(doc, "F1_c = 2 * Precision_c * Recall_c / (Precision_c + Recall_c)     |     Macro-F1 = (1/7) * sum_{c=1..7} F1_c")
     _add_p(
         doc,
-        "Ngoài ra nghiên cứu đánh giá Weighted-F1 (trọng số theo kích thước lớp), ROC-AUC đa lớp One-vs-Rest (đo năng lực xếp hạng xác suất không phụ thuộc ngưỡng) và hiệu quả tính toán (thời gian huấn luyện, thời gian suy luận ms/mẫu và bộ nhớ RAM)."
+        "Ngoài ra nghiên cứu đánh giá Weighted-F1 (trọng số theo kích thước lớp), ROC-AUC đa lớp One-vs-Rest (đo năng lực xếp hạng xác suất không phụ thuộc ngưỡng) và hiệu quả tính toán (thời gian huấn luyện, thời gian suy luận ms/mẫu và kích thước mô hình lưu trữ MB)."
     )
 
     # =====================================================================
@@ -520,12 +522,12 @@ def build_word_report() -> Path:
     _add_p(
         doc,
         "Hệ thống được thiết kế theo cấu trúc module chuyên nghiệp tách biệt rõ 7 tầng: src/preprocessing (tải dữ liệu, EDA, tiền xử lý), src/algorithms (giao diện BaseClassifier thống nhất cho 4 thuật toán ML tự cài đặt + PyTorch MLP), src/training (động cơ 5-Fold CV và tối ưu tham số), src/evaluation (tính toàn bộ độ đo đa lớp), src/visualization (xuất biểu đồ 300 DPI), src/feature_extraction (trích xuất 16 đặc trưng OpenCV), và app/ (giao diện Streamlit). "
-        f"Tổng cộng {sum(cv_best[m]['n_configs_tested'] for m in MODEL_ORDER)} cấu hình siêu tham số (tương đương {sum(cv_best[m]['n_configs_tested'] for m in MODEL_ORDER) * 5} lượt huấn luyện 5-Fold CV) đã được thực thi: "
+        f"Tổng cộng {sum(cv_best[m]['n_configs_tested'] for m in MODEL_ORDER)} cấu hình siêu tham số duy nhất (tương đương {sum(cv_best[m]['n_configs_tested'] for m in MODEL_ORDER) * 5} lượt huấn luyện 5-Fold CV) đã được thực thi: "
         f"KNN ({cv_best['KNN']['n_configs_tested']} cấu hình: lưới đầy đủ 32 cấu hình + 3 ablation không chuẩn hóa), "
-        f"SVM ({cv_best['SVM']['n_configs_tested']} cấu hình theo nhóm: Linear C-sweep, lưới RBF 4×4 C×Gamma, Polynomial degree/C/gamma), "
-        f"Decision Tree ({cv_best['Decision Tree']['n_configs_tested']} cấu hình theo giai đoạn: Depth×Criterion, lưới Split×Leaf và kiểm chứng bất biến chuẩn hóa), "
-        f"Random Forest ({cv_best['Random Forest']['n_configs_tested']} cấu hình theo giai đoạn: n_estimators, max_depth, max_features×criterion, regularization và mở rộng lên 100–200 cây), "
-        f"và MLP ({cv_best['MLP']['n_configs_tested']} cấu hình theo nhóm: 4 kiến trúc MLP-1..4, LR, batch size, optimizer, activation, dropout, epochs và tổ hợp tinh chỉnh cuối)."
+        f"SVM ({cv_best['SVM']['n_configs_tested']} cấu hình theo nhóm: Linear C-sweep, lưới RBF 4×4 C×Gamma, Polynomial degree/C/gamma kèm kiểm soát hội tụ KKT), "
+        f"Decision Tree ({cv_best['Decision Tree']['n_configs_tested']} cấu hình độc lập không trùng lặp: Depth×Criterion, lưới Split×Leaf và kiểm chứng bất biến chuẩn hóa), "
+        f"Random Forest ({cv_best['Random Forest']['n_configs_tested']} cấu hình duy nhất: n_estimators, max_depth, đối chiếu max_features ∈ {{sqrt, 6, 8}} với Bagging 'all', regularization và mở rộng lên 100–200 cây), "
+        f"và MLP ({cv_best['MLP']['n_configs_tested']} cấu hình duy nhất: 4 kiến trúc MLP-1..4, LR, batch size, optimizer, activation, dropout, 4 mốc epochs và tổ hợp tinh chỉnh cuối)."
     )
     _add_p(
         doc,
@@ -540,8 +542,8 @@ def build_word_report() -> Path:
     doc.add_heading("4.1. Môi trường thực nghiệm và Kiểm chứng thuật toán tự cài đặt", level=2)
     _add_p(
         doc,
-        f"Máy kiểm chứng hiện tại chạy Windows 64-bit với CPU AMD Ryzen 5 7535HS (12 luồng), khoảng 7,3 GiB RAM khả dụng và GPU NVIDIA GeForce RTX 3050 Laptop (4 GiB VRAM). Lượt cập nhật MLP CV dùng Python 3.11.9 và PyTorch 2.6.0+cu124 (CUDA 12.4). "
-        f"Trước khi chạy thực nghiệm chính thức, tất cả 15 bài Unit Test (pytest tests/) đều vượt qua 100% và 4 thuật toán ML tự cài đặt được đối chiếu trực tiếp với Scikit-learn trên cùng phân hoạch Fold 0 của tập Train (tuyệt đối không chạm tập Test):"
+        f"Thực nghiệm đầu-cuối (`python main.py --stage all`) được chạy tái lập hoàn toàn trong một phiên duy nhất (random_seed = 42) trên môi trường {platform.system()} {platform.machine()}, Python {platform.python_version()}, PyTorch {torch.__version__} (thiết bị MLP: {diag['MLP']['device'].upper()}). "
+        f"Trước khi chạy thực nghiệm chính thức, tất cả 16 bài Unit Test (pytest tests/) đều vượt qua 100% và 4 thuật toán ML tự cài đặt được đối chiếu trực tiếp với Scikit-learn trên cùng phân hoạch Fold 0 của tập Train (tuyệt đối không chạm tập Test):"
     )
     verif_rows = []
     for _, r in verif_df.iterrows():
@@ -589,22 +591,24 @@ def build_word_report() -> Path:
     best_lin = svm_cv[svm_cv["kernel"] == "linear"]["cv_macro_f1_mean"].max() * 100.0
     best_poly = svm_cv[svm_cv["kernel"] == "poly"]["cv_macro_f1_mean"].max() * 100.0
     best_rbf = svm_cv[svm_cv["kernel"] == "rbf"]["cv_macro_f1_mean"].max() * 100.0
+    n_conv_final = sum(1 for flag in diag["SVM"]["converged_per_class"] if flag)
+    n_cls_svm = len(diag["SVM"]["converged_per_class"])
+    svm_delta_f1 = (tuned["SVM"]["macro_f1"] - baseline["SVM"]["macro_f1"]) * 100.0
     _add_p(
         doc,
-        f"Qua 33 cấu hình 5-Fold CV, hai hạt nhân phi tuyến vượt rõ rệt hạt nhân tuyến tính: Linear Kernel (giải bằng SciPy L-BFGS-B vector hóa) đạt tối đa {best_lin:.2f}% CV Macro-F1 (C = 100, thời gian chỉ ~0,52s/fold), "
-        f"trong khi RBF Kernel đạt {best_rbf:.2f}% (C = 10, gamma = 'scale') và Polynomial Kernel không thuần nhất (coef0 = 1.0, degree = 3, C = 10) đạt đỉnh {best_poly:.2f}% ± {cv_best['SVM']['cv_macro_f1_std']*100:.2f}% (nhỉnh hơn RBF 0,02% trên CV). "
-        f"Với RBF Kernel, gamma quá nhỏ (0.001) kết hợp C nhỏ (0.1) gây Underfitting rõ rệt (74,91%), còn C = 100 cùng gamma = 0.1 bắt đầu xuất hiện dấu hiệu Overfitting nhẹ (giảm từ 94,35% xuống 93,99%). "
-        f"Với Polynomial Kernel, bậc 3 cho hiệu suất cao nhất tại C = 10, nhưng tại C = 100 độ cong lớn làm SMO hội tụ chậm hơn và hiệu suất giảm mạnh. "
-        f"Cấu hình tối ưu chọn theo 5-Fold CV (kernel={best_hp['SVM']['kernel']}, C={best_hp['SVM']['C']}, degree={best_hp['SVM']['degree']}, gamma={best_hp['SVM']['gamma']}, coef0={best_hp['SVM'].get('coef0', 1.0)}) sử dụng tổng cộng {diag['SVM']['total_support_vectors_ovr']:,} lượt Support Vectors trên 7 bộ OvR, "
-        f"đạt Accuracy = {tuned['SVM']['accuracy']*100:.2f}%, Macro-F1 = {tuned['SVM']['macro_f1']*100:.2f}%, và ROC-AUC = {tuned['SVM']['roc_auc_ovr_macro']:.4f} trên tập Test độc lập. "
-        f"Ghi nhận trung thực về biến thiên CV-to-Test: do Polynomial bậc 3 có biên cong nhạy hơn nhẹ so với RBF mặc định (baseline RBF C=1 đạt 93,36% Test Macro-F1), việc chọn tham số thuần túy trên 5-Fold CV tạo chênh lệch nhỏ -0,23% so với baseline trên tập Test — phản ánh đúng bản chất khoa học khi tuyệt đối không sử dụng tập Test để chọn lại tham số."
+        f"Qua {cv_best['SVM']['n_configs_tested']} cấu hình 5-Fold CV (kèm theo dõi tỷ lệ hội tụ KKT trên cả 7 bộ OvR), hai hạt nhân phi tuyến vượt rõ rệt hạt nhân tuyến tính: Linear Kernel (giải bài toán gốc L2-SVM bằng SciPy L-BFGS-B vector hóa) đạt tối đa {best_lin:.2f}% CV Macro-F1 (C = 100), "
+        f"trong khi RBF Kernel đạt đỉnh {best_rbf:.2f}% ± {cv_best['SVM']['cv_macro_f1_std']*100:.2f}% tại C = 10, gamma = 'scale' với tỷ lệ hội tụ 100% trên toàn bộ 35 lượt huấn luyện nhị phân (5 folds × 7 lớp). "
+        f"Với RBF Kernel, gamma quá nhỏ (0.001) kết hợp C nhỏ (0.1) gây Underfitting rõ rệt (74,91%), còn C = 100 cùng gamma = 0.1 bắt đầu xuất hiện dấu hiệu Overfitting nhẹ và giảm tỷ lệ hội tụ. "
+        f"Với Polynomial Kernel (coef0 = 1.0), bậc 3 tại C = 10 đạt điểm CV cao ({best_poly:.2f}%) nhưng chỉ hội tụ ~22,9% trong giới hạn 6.000 bước SMO do đường chéo ma trận Gram tăng mạnh; vì vậy quy trình chọn mô hình ưu tiên nghiệm đã hội tụ hoàn toàn (>= 95% OvR) nhằm bảo đảm tính ổn định toán học. "
+        f"Cấu hình tối ưu (kernel={best_hp['SVM']['kernel']}, C={best_hp['SVM']['C']}, gamma={best_hp['SVM']['gamma']}) hội tụ hoàn toàn {n_conv_final}/{n_cls_svm} lớp OvR trên tập Train với tổng cộng {diag['SVM']['total_support_vectors_ovr']:,} lượt Support Vectors, "
+        f"đạt Accuracy = {tuned['SVM']['accuracy']*100:.2f}%, Macro-F1 = {tuned['SVM']['macro_f1']*100:.2f}% ({svm_delta_f1:+.2f}% so với baseline), và ROC-AUC = {tuned['SVM']['roc_auc_ovr_macro']:.4f} trên tập Test độc lập."
     )
     _add_figure(doc, fig_dir / "09_svm_hyperparams_effect.png", "Hình 4.2. Ảnh hưởng của Kernel (Linear, Poly, RBF), tham số C, Gamma và Degree trong SVM tự cài đặt.", 6.1)
 
     # 4.4 Decision Tree
     doc.add_heading("4.4. Thực nghiệm thuật toán Decision Tree (CART)", level=2)
     dt_s1 = dt_cv[dt_cv["experiment_group"] == "depth_criterion_sweep"].copy()
-    dt_s1["depth_str"] = dt_s1["max_depth"].fillna("None").astype(str).str.replace(".0", "", regex=False)
+    dt_s1["depth_str"] = dt_s1["max_depth"].astype(object).fillna("None").astype(str).str.replace(".0", "", regex=False)
     dt_none_tr = float(dt_s1[(dt_s1["criterion"] == "gini") & (dt_s1["depth_str"] == "None")]["train_macro_f1_mean"].iloc[0] * 100.0)
     dt_none_va = float(dt_s1[(dt_s1["criterion"] == "gini") & (dt_s1["depth_str"] == "None")]["cv_macro_f1_mean"].iloc[0] * 100.0)
     dt_sc_check = float(dt_cv[dt_cv["experiment_group"] == "scaling_invariance_check"]["cv_macro_f1_mean"].iloc[0] * 100.0)
@@ -622,16 +626,25 @@ def build_word_report() -> Path:
     rf_nest = rf_cv[rf_cv["experiment_group"] == "n_estimators_sweep"].sort_values("n_estimators")
     rf_f1_10 = float(rf_nest[rf_nest["n_estimators"] == 10]["cv_macro_f1_mean"].iloc[0] * 100.0)
     rf_f1_200 = float(rf_nest[rf_nest["n_estimators"] == 200]["cv_macro_f1_mean"].iloc[0] * 100.0)
+    rf_bag_sub = rf_cv[rf_cv["max_features"].astype(str) == "all"]
+    rf_bag_best = float(rf_bag_sub["cv_macro_f1_mean"].max() * 100.0) if len(rf_bag_sub) > 0 else 0.0
+    rf_delta_f1 = (tuned["Random Forest"]["macro_f1"] - baseline["Random Forest"]["macro_f1"]) * 100.0
     _add_p(
         doc,
         f"So với Decision Tree đơn lẻ, Random Forest chứng tỏ khả năng giảm phương sai vượt trội: ngay cả khi max_depth = 20 hoặc None, CV Macro-F1 vẫn duy trì rất cao và ổn định, không bị sụt giảm mạnh như cây đơn. "
-        f"Khi tăng số lượng cây từ 10 lên 200, CV Macro-F1 cải thiện từ {rf_f1_10:.2f}% lên {rf_f1_200:.2f}% trong khi thời gian huấn luyện tăng gần tuyến tính theo số cây — cho thấy ngưỡng 100–200 cây là điểm tối ưu giữa hiệu suất và chi phí. "
+        f"Khi tăng số lượng cây từ 10 lên 200 (với max_features='sqrt'), CV Macro-F1 cải thiện từ {rf_f1_10:.2f}% lên {rf_f1_200:.2f}% trong khi thời gian huấn luyện tăng gần tuyến tính theo số cây. "
+        f"Giai đoạn đối chiếu tập con đặc trưng (max_features ∈ {{sqrt=4, 6, 8}} so với Bagging thuần max_features='all'=16) xác nhận Random Forest thực thụ (max_features={best_hp['Random Forest']['max_features']}, criterion={best_hp['Random Forest']['criterion']}) đạt CV Macro-F1 = {cv_best['Random Forest']['cv_macro_f1_mean']*100:.2f}% ± {cv_best['Random Forest']['cv_macro_f1_std']*100:.2f}%, cao hơn rõ rệt Bagging thuần ({rf_bag_best:.2f}%) đồng thời huấn luyện nhanh gấp đôi. "
         f"Cấu hình tốt nhất (n_estimators={best_hp['Random Forest']['n_estimators']}, criterion={best_hp['Random Forest']['criterion']}, max_depth={best_hp['Random Forest']['max_depth']}, max_features={best_hp['Random Forest']['max_features']}, min_samples_split={best_hp['Random Forest']['min_samples_split']}, min_samples_leaf={best_hp['Random Forest']['min_samples_leaf']}) "
-        f"đạt OOB Accuracy = {diag['Random Forest']['oob_score']*100:.2f}%, CV Macro-F1 = {cv_best['Random Forest']['cv_macro_f1_mean']*100:.2f}% ± {cv_best['Random Forest']['cv_macro_f1_std']*100:.2f}%, và trên tập Test đạt Accuracy = {tuned['Random Forest']['accuracy']*100:.2f}%, Macro-F1 = {tuned['Random Forest']['macro_f1']*100:.2f}%, vượt Decision Tree đơn tới +{(tuned['Random Forest']['macro_f1'] - tuned['Decision Tree']['macro_f1'])*100:.2f}% Macro-F1."
+        f"đạt OOB Accuracy = {diag['Random Forest']['oob_score']*100:.2f}%, và trên tập Test đạt Accuracy = {tuned['Random Forest']['accuracy']*100:.2f}%, Macro-F1 = {tuned['Random Forest']['macro_f1']*100:.2f}% (biến thiên CV-to-Test so với baseline: {rf_delta_f1:+.2f}%), vượt Decision Tree đơn tới +{(tuned['Random Forest']['macro_f1'] - tuned['Decision Tree']['macro_f1'])*100:.2f}% Macro-F1."
     )
     _add_figure(doc, fig_dir / "11_random_forest_estimators_effect.png", "Hình 4.5. Ảnh hưởng của số cây (n_estimators), max_depth và đánh đổi hiệu suất – chi phí của Random Forest.", 6.0)
     top5_fi = ", ".join([f"{r['Feature']} ({r['Random_Forest_Importance']*100:.1f}%)" for _, r in fi_df.head(5).iterrows()])
-    _add_p(doc, f"Phân tích Feature Importance (MDI) của Random Forest chỉ ra 5 đặc trưng đóng góp lớn nhất: {top5_fi}, phản ánh vai trò kết hợp đồng thời giữa nhóm kích thước (Perimeter, MajorAxisLength, Area) và nhóm hình dạng bất biến tỷ lệ (ShapeFactor1, ShapeFactor3, Compactness, roundness).")
+    nonzero_fi = int((fi_df["Random_Forest_Importance"] > 0).sum())
+    _add_p(
+        doc,
+        f"Phân tích Feature Importance (MDI) của Random Forest chỉ ra 5 đặc trưng đóng góp lớn nhất: {top5_fi}. "
+        f"Nhờ cơ chế chọn ngẫu nhiên tập con đặc trưng (max_features={best_hp['Random Forest']['max_features']} < 16), cả {nonzero_fi}/16 đặc trưng đều có đóng góp dương rõ ràng (không bị triệt tiêu về 0 ở các cặp đặc trưng đơn điệu như cây đơn), phản ánh sự kết hợp đồng thời giữa nhóm kích thước/tỷ lệ kích thước (Perimeter, MajorAxisLength, MinorAxisLength, ShapeFactor1) và nhóm hình dạng bất biến tỷ lệ (Compactness, ShapeFactor3, roundness)."
+    )
     _add_figure(doc, fig_dir / "14_feature_importance.png", "Hình 4.6. Tầm quan trọng của 16 đặc trưng theo Mean Decrease in Impurity (Random Forest và Decision Tree).", 6.0)
 
     # 4.6 MLP
@@ -639,11 +652,11 @@ def build_word_report() -> Path:
     dm = diag["MLP"]
     _add_p(
         doc,
-        f"Mô hình MLP được huấn luyện trên {dm['device'].upper()} qua {cv_best['MLP']['n_configs_tested']} cấu hình thử nghiệm 4 kiến trúc (MLP-1 đến MLP-4), 3 learning rate (0.0001, 0.001, 0.01), 4 batch size (16, 32, 64, 128), 3 optimizer (Adam, SGD, AdamW), 3 hàm kích hoạt (ReLU, Tanh, LeakyReLU), 4 mức Dropout (0, 0.2, 0.3, 0.5) và 3 mốc epochs (50, 100, 200). "
-        f"Kết quả cho thấy mạng quá nhỏ (MLP-1: 16→32→7) bị giới hạn năng lực biểu diễn phi tuyến, trong khi các kiến trúc sâu vừa (MLP-2/MLP-3/MLP-4) kết hợp Dropout nhẹ (0.0–0.2), learning rate 0.001 và bộ tối ưu Adam/AdamW hội tụ nhanh và ổn định. "
-        f"Dropout quá lớn (0.5) gây mất thông tin nghiêm trọng trên dữ liệu bảng chỉ có 16 đặc trưng làm giảm Macro-F1. "
-        f"Cấu hình tối ưu (hidden_dims={best_hp['MLP']['hidden_dims']}, activation={best_hp['MLP']['activation']}, optimizer={best_hp['MLP']['optimizer']}, lr={best_hp['MLP']['lr']}, batch_size={best_hp['MLP']['batch_size']}, dropout={best_hp['MLP']['dropout']}) có {dm['n_parameters']:,} tham số, đạt Best Validation Loss = {dm['best_val_loss']:.4f} tại Epoch {dm['best_epoch']}/{dm['total_epochs_ran']}, "
-        f"và trên tập Test độc lập đạt Accuracy = {tuned['MLP']['accuracy']*100:.2f}%, Macro-F1 = {tuned['MLP']['macro_f1']*100:.2f}%, ROC-AUC = {tuned['MLP']['roc_auc_ovr_macro']:.4f} với tốc độ suy luận cực nhanh ({tuned['MLP']['inference_ms_per_sample']:.4f} ms/mẫu)."
+        f"Mô hình MLP được huấn luyện trên {dm['device'].upper()} qua {cv_best['MLP']['n_configs_tested']} cấu hình duy nhất ({cv_best['MLP'].get('n_sweep_rows', len(mlp_cv))} dòng quét tham số, tránh lặp lại cấu hình cơ sở) khảo sát 4 kiến trúc (MLP-1 đến MLP-4), 3 learning rate (0.0001, 0.001, 0.01), 4 batch size (16, 32, 64, 128), 3 optimizer (Adam, SGD, AdamW), 3 hàm kích hoạt (ReLU, Tanh, LeakyReLU), 4 mức Dropout (0, 0.2, 0.3, 0.5) và 4 mốc epochs (20, 50, 100, 200). "
+        f"Kết quả cho thấy mạng quá nhỏ (MLP-1: 16→32→7) bị giới hạn năng lực biểu diễn phi tuyến, trong khi các kiến trúc sâu vừa (MLP-2/MLP-3/MLP-4) kết hợp Dropout vừa phải (0.0–0.2), learning rate 0.001 và bộ tối ưu Adam/SGD/AdamW hội tụ nhanh và ổn định. "
+        f"Dropout quá lớn (0.5) gây mất thông tin trên dữ liệu bảng 16 đặc trưng làm giảm Macro-F1; còn ở mốc epochs ≥ 50, Early Stopping tự động dừng sớm trước ngưỡng tối đa nên hiệu suất hội tụ ổn định. "
+        f"Cấu hình tối ưu (hidden_dims={best_hp['MLP']['hidden_dims']}, activation={best_hp['MLP']['activation']}, optimizer={best_hp['MLP']['optimizer']}, lr={best_hp['MLP']['lr']}, batch_size={best_hp['MLP']['batch_size']}, dropout={best_hp['MLP']['dropout']}, patience={best_hp['MLP']['patience']}) có {dm['n_parameters']:,} tham số (kích thước tệp chỉ {tuned['MLP'].get('model_size_mb', tuned['MLP']['memory_mb']):.3f} MB), đạt Best Validation Loss = {dm['best_val_loss']:.4f} tại Epoch {dm['best_epoch']}/{dm['total_epochs_ran']}, "
+        f"CV Macro-F1 = {cv_best['MLP']['cv_macro_f1_mean']*100:.2f}% ± {cv_best['MLP']['cv_macro_f1_std']*100:.2f}%, và trên tập Test độc lập đạt Accuracy = {tuned['MLP']['accuracy']*100:.2f}%, Macro-F1 = {tuned['MLP']['macro_f1']*100:.2f}%, ROC-AUC = {tuned['MLP']['roc_auc_ovr_macro']:.4f} với tốc độ suy luận rất nhanh ({tuned['MLP']['inference_ms_per_sample']:.4f} ms/mẫu)."
     )
     _add_figure(doc, fig_dir / "12_mlp_loss_curves.png", "Hình 4.7. Đường cong Training Loss và Validation Loss (Cross-Entropy) kèm điểm Best Checkpoint của MLP.", 5.6)
     _add_figure(doc, fig_dir / "13_mlp_accuracy_curves.png", "Hình 4.8. Đường cong Training Accuracy, Validation Accuracy và Validation Macro-F1 của MLP.", 5.6)
@@ -651,6 +664,7 @@ def build_word_report() -> Path:
 
     # 4.7 Overall Comparison
     doc.add_heading("4.7. So sánh tổng hợp hiệu suất giữa 5 mô hình", level=2)
+    size_col = "Model Size (MB)" if "Model Size (MB)" in summary_df.columns else "Memory (MB)"
     main_tbl_rows = []
     for _, r in summary_df.iterrows():
         main_tbl_rows.append([
@@ -661,14 +675,15 @@ def build_word_report() -> Path:
             f"{r['Macro-F1']*100:.2f}%",
             f"{r['ROC-AUC (OvR)']:.4f}",
             f"{r['Training Time (s)']:.2f} s",
-            f"{r['Inference Time (s)']:.4f} s",
+            f"{r['Inference (ms/mẫu)']:.4f} ms",
+            f"{r[size_col]:.3f} MB",
         ])
     _add_table(
         doc,
-        ["Thuật toán", "Accuracy", "Prec Macro", "Rec Macro", "Macro-F1", "ROC-AUC", "Train Time", "Infer Time"],
+        ["Thuật toán", "Accuracy", "Prec Macro", "Rec Macro", "Macro-F1", "ROC-AUC", "Train", "Infer/mẫu", "Model Size"],
         main_tbl_rows,
         caption="Bảng 4.2. Bảng tổng hợp hiệu suất 5 mô hình tốt nhất trên tập Test độc lập (N = 2.709)",
-        font_size=8.8,
+        font_size=8.3,
     )
 
     ba_rows = []
@@ -780,7 +795,7 @@ def build_word_report() -> Path:
     _add_bullet(doc, "Trang Tổng quan & Khám phá dữ liệu (EDA): ", "Hiển thị chỉ số dữ liệu, bảng giải thích 16 đặc trưng, kiểm chứng công thức toán học UCI, toàn bộ biểu đồ EDA 300 DPI và biểu đồ phân tán tương tác Plotly.")
     _add_bullet(doc, "Trang Phân tích từng thuật toán & So sánh hiệu suất: ", "Tra cứu toàn bộ kết quả 5-Fold CV của từng thuật toán, bộ tham số tối ưu, chẩn đoán nội bộ (Support Vectors, luật cây quyết định, OOB, lịch sử MLP) và thư viện 16 nhóm biểu đồ.")
     _add_bullet(doc, "Trang Dự đoán giống đậu (1 mẫu / CSV / So sánh 5 mô hình): ", "Hỗ trợ nhập trực tiếp 16 đặc trưng hoặc nạp nhanh mẫu thực tế từ tập Test, chọn 1 trong 5 mô hình xem phân bố xác suất 7 lớp, đối chiếu đồng thời kết quả của cả 5 mô hình trên cùng 1 hạt đậu, và dự đoán hàng loạt từ tệp CSV kèm xuất kết quả.")
-    _add_bullet(doc, "Chức năng mở rộng – Phân đoạn và phân loại từ ảnh bằng OpenCV: ", "Tiền xử lý (GaussianBlur), tách nền tự động (Otsu Thresholding + Morphology Opening/Closing), phát hiện contour từng hạt, trích xuất chính xác 16 đặc trưng hình học theo công thức Koklu & Ozkan (2020) (đã đồng bộ ShapeFactor2 = A/L³), chuẩn hóa bằng preprocessor.joblib, dự đoán nhãn, vẽ đường bao và thống kê số lượng từng giống.")
+    _add_bullet(doc, "Chức năng mở rộng – Phân đoạn và phân loại từ ảnh bằng OpenCV: ", "Hỗ trợ tự động nhận diện nền sáng/tối và cả ảnh hạt rời lẫn chùm đậu xếp dày chạm nhau (CLAHE + Adaptive Thresholding + Distance Transform + Watershed), phát hiện contour từng hạt, trích xuất chính xác 16 đặc trưng hình học theo công thức Koklu & Ozkan (2020) (đã đồng bộ ShapeFactor2 = A/L³), chuẩn hóa bằng preprocessor.joblib, dự đoán nhãn, vẽ đường bao và thống kê số lượng từng giống.")
     _add_p(
         doc,
         "Tính minh bạch khoa học về chức năng ảnh thực tế: Ứng dụng hiển thị cảnh báo rõ ràng khi diện tích pixel hạt đậu nằm ngoài dải hiệu chuẩn của buồng ảnh UCI [20.000 – 260.000 px²], cho phép hiệu chuẩn hệ số tỷ lệ pixel_scale_factor, và không tuyên bố độ chính xác trên ảnh chụp thực tế tự do bằng độ chính xác trên tập Test UCI khi chưa có bộ ảnh gán nhãn thực địa đánh giá độc lập."
@@ -795,7 +810,7 @@ def build_word_report() -> Path:
     doc.add_heading("5.4. Kiểm thử ứng dụng và Kiểm thử phần mềm", level=2)
     _add_p(
         doc,
-        "Hệ thống được kiểm chứng tự động bằng Pytest (tests/test_algorithms.py và tests/test_preprocessing_and_cv.py) với 15/15 ca kiểm thử thành công: kiểm tra hàm khoảng cách và phá hòa của KNN, hàm Kernel và Hinge Loss của SVM, Gini/Entropy/Information Gain và điều kiện dừng của Decision Tree, Bootstrap Sampling và OOB của Random Forest, kích thước vào/ra và lưu/tải checkpoint của MLP, kiểm định không có Data Leakage giữa Train/Test, bảo đảm fold CV bên ngoài không truyền vào fit của MLP và kiểm chứng quy trình trích xuất 16 đặc trưng OpenCV trên ảnh kiểm chuẩn tổng hợp."
+        "Hệ thống được kiểm chứng tự động bằng Pytest (tests/test_algorithms.py và tests/test_preprocessing_and_cv.py) với 16/16 ca kiểm thử thành công: kiểm tra hàm khoảng cách và phá hòa của KNN, hàm Kernel, Hinge Loss và chẩn đoán hội tụ của SVM, Gini/Entropy/Information Gain và điều kiện dừng của Decision Tree, Bootstrap Sampling, OOB và đa dạng Feature Importance của Random Forest, kích thước vào/ra, xử lý batch rỗng và lưu/tải an toàn (weights_only=True) của MLP, kiểm định không có Data Leakage giữa Train/Test, bảo đảm fold CV bên ngoài không truyền vào fit của MLP, và kiểm chứng quy trình trích xuất 16 đặc trưng OpenCV (cả hạt rời lẫn Watershed tách hạt chạm nhau)."
     )
 
     # =====================================================================
@@ -804,19 +819,19 @@ def build_word_report() -> Path:
     doc.add_heading("CHƯƠNG VI. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN", level=1)
 
     doc.add_heading("6.1. Kết quả đạt được", level=2)
-    _add_bullet(doc, "Về mặt thuật toán: ", "Tự cài đặt thành công 4 thuật toán ML cốt lõi (KNN, SVM SMO OvR, Decision Tree, Random Forest) và xây dựng mô hình Deep Learning MLP bằng PyTorch, đạt độ trùng khớp 97,78%–100,00% khi đối chiếu Scikit-learn và vượt qua 15/15 Unit Tests.")
-    _add_bullet(doc, "Về mặt thực nghiệm khoa học: ", f"Hoàn tất quy trình EDA, phát hiện và xử lý 68 dòng trùng lặp, kiểm chứng công thức ShapeFactor2 = A/L³, chạy {sum(cv_best[m]['n_configs_tested'] for m in MODEL_ORDER)} cấu hình 5-Fold CV công bằng không rò rỉ dữ liệu; {best_model_name} đạt Macro-F1 Test cao nhất ({best_f1:.2f}%), còn {best_accuracy_model_name} đạt Accuracy cao nhất ({best_accuracy:.2f}%).")
-    _add_bullet(doc, "Về mặt sản phẩm bàn giao: ", "Hoàn thiện mã nguồn chuẩn module, 8 Jupyter Notebooks thực thi có đầu ra, 25+ biểu đồ 300 DPI, ứng dụng Streamlit tiếng Việt tích hợp OpenCV, báo cáo khoa học Word và bộ tài liệu nguyên lý – câu hỏi bảo vệ.")
+    _add_bullet(doc, "Về mặt thuật toán: ", "Tự cài đặt thành công 4 thuật toán ML cốt lõi (KNN, SVM SMO OvR, Decision Tree, Random Forest) và xây dựng mô hình Deep Learning MLP bằng PyTorch, đạt độ trùng khớp 97,78%–100,00% khi đối chiếu Scikit-learn và vượt qua 16/16 Unit Tests.")
+    _add_bullet(doc, "Về mặt thực nghiệm khoa học: ", f"Hoàn tất quy trình EDA, phát hiện và xử lý 68 dòng trùng lặp, kiểm chứng công thức ShapeFactor2 = A/L³, chạy {sum(cv_best[m]['n_configs_tested'] for m in MODEL_ORDER)} cấu hình duy nhất trên 5-Fold CV công bằng không rò rỉ dữ liệu; {best_model_name} đạt Macro-F1 Test cao nhất ({best_f1:.2f}%), còn {best_cv_model_name} đạt 5-Fold CV Macro-F1 cao nhất ({best_cv['cv_macro_f1_mean']*100:.2f}%).")
+    _add_bullet(doc, "Về mặt sản phẩm bàn giao: ", "Hoàn thiện mã nguồn chuẩn module, 8 Jupyter Notebooks thực thi có đầu ra, 25 biểu đồ 300 DPI, ứng dụng Streamlit tiếng Việt tích hợp OpenCV + Watershed, báo cáo khoa học Word và bộ tài liệu nguyên lý – câu hỏi bảo vệ.")
 
     doc.add_heading("6.2. Những hạn chế còn tồn tại", level=2)
     _add_bullet(doc, "Giới hạn đặc trưng đầu vào: ", "Bộ dữ liệu UCI chỉ chứa 16 đặc trưng hình học mà không có thông tin màu sắc/vân vỏ hạt, gây nhầm lẫn tự nhiên giữa các cặp giống đồng hình như SIRA–DERMASON và BARBUNYA–CALI.")
     _add_bullet(doc, "Khoảng cách miền dữ liệu ảnh thực tế: ", "8/16 đặc trưng phụ thuộc vào độ phân giải pixel nên ảnh chụp bằng camera khác khoảng cách cần bước hiệu chuẩn kích thước thực (pixel-to-mm).")
-    _add_bullet(doc, "Chi phí huấn luyện SVM thuần NumPy: ", "Dù đã tối ưu bằng SMO WSS2 + LRU Kernel Cache, cài đặt thuần Python/NumPy vẫn chậm hơn thư viện C++ LIBSVM khi kích thước dữ liệu tăng rất lớn.")
+    _add_bullet(doc, "Chi phí huấn luyện SVM & RF thuần NumPy: ", "Dù đã tối ưu bằng SMO WSS2 + LRU Kernel Cache và cắt vector hóa CART, cài đặt thuần Python/NumPy vẫn chậm hơn thư viện C++/Cython như LIBSVM hay Scikit-learn khi kích thước dữ liệu tăng rất lớn.")
 
     doc.add_heading("6.3. Hướng phát triển trong tương lai", level=2)
     _add_bullet(doc, "Bổ sung đặc trưng màu sắc & kết cấu: ", "Kết hợp biểu đồ màu HSV/Lab, GLCM texture hoặc mô hình CNN nhẹ (MobileNetV3/EfficientNet) trên bộ ảnh thực địa có vật chuẩn kích thước.")
     _add_bullet(doc, "Xử lý mất cân bằng nâng cao & Ensemble lai: ", "Thử nghiệm Class-Weighted Loss / Focal Loss và Stacking Ensemble kết hợp SVM + MLP + Gradient Boosted Trees.")
-    _add_bullet(doc, "Tối ưu triển khai công nghiệp: ", "Xuất mô hình MLP sang ONNX Runtime / TensorRT và xây dựng thuật toán Watershed phân tách các hạt đậu chạm nhau trên băng chuyền thời gian thực.")
+    _add_bullet(doc, "Tối ưu triển khai công nghiệp: ", "Xuất mô hình MLP sang ONNX Runtime / TensorRT, tích hợp nhận diện vật chuẩn tự động (ArUco / đồng xu) để tự hiệu chuẩn tỷ lệ pixel-to-mm trên băng chuyền thời gian thực.")
 
     # =====================================================================
     # REFERENCES (100% REAL PUBLISHED WORKS)

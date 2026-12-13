@@ -24,6 +24,7 @@ def evaluate_predictions(
     train_time_sec: Optional[float] = None,
     inference_time_sec: Optional[float] = None,
     memory_mb: Optional[float] = None,
+    model_size_mb: Optional[float] = None,
 ) -> Dict[str, Any]:
     """Compute complete multiclass evaluation metrics (Accuracy, Macro-F1, Per-Class, CM, ROC-AUC OvR)."""
     y_true_arr = np.asarray(y_true, dtype=np.int64)
@@ -88,6 +89,8 @@ def evaluate_predictions(
         result["inference_ms_per_sample"] = float(1000.0 * inference_time_sec / max(1, len(y_true_arr)))
     if memory_mb is not None:
         result["memory_mb"] = float(memory_mb)
+    if model_size_mb is not None:
+        result["model_size_mb"] = float(model_size_mb)
     return result
 
 

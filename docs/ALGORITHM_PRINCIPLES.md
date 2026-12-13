@@ -98,7 +98,7 @@ Vì phép so sánh $x_j \le \theta$ chỉ phụ thuộc vào **thứ tự xếp 
 ### 4.1. Nguyên lý Bagging & Random Feature Selection
 Cây quyết định đơn lẻ có phương sai cao (dễ overfitting khi phát triển sâu). Random Forest (Breiman, 2001) kết hợp $B$ cây quyết định độc lập thông qua hai cơ chế ngẫu nhiên hóa:
 1. **Bootstrap Sampling (Bagging):** Mỗi cây $b \in \{1,\dots,B\}$ huấn luyện trên một tập mẫu kích thước $N$ được rút có hoàn lại từ tập Train. Theo lý thuyết xác suất, mỗi cây bỏ lại khoảng $(1 - 1/N)^N \approx e^{-1} \approx 36.8\%$ mẫu **Out-of-Bag (OOB)**.
-2. **Random Feature Selection:** Tại mỗi nút phân chia, thay vì duyệt toàn bộ $d=16$ đặc trưng, cây chỉ xét một tập con ngẫu nhiên kích thước $m$ (`sqrt` $\Rightarrow m=4$, `log2` $\Rightarrow m=4$, `all` $\Rightarrow m=16$). Cơ chế này làm giảm mạnh tương quan $\rho$ giữa các cây, giúp phương sai trung bình giảm từ $\sigma^2$ xuống $\rho\sigma^2 + \frac{1-\rho}{B}\sigma^2$.
+2. **Random Feature Selection:** Tại mỗi nút phân chia, thay vì duyệt toàn bộ $d=16$ đặc trưng, cây chỉ xét một tập con ngẫu nhiên kích thước $m < d$ (khảo sát `sqrt` $\Rightarrow m=4$, $m=6$, $m=8$, đối chiếu với Bagging thuần `all` $\Rightarrow m=16$). Cơ chế này làm giảm mạnh tương quan $\rho$ giữa các cây, giúp phương sai trung bình giảm từ $\sigma^2$ xuống $\rho\sigma^2 + \frac{1-\rho}{B}\sigma^2$ và đảm bảo các đặc trưng đa cộng tuyến đều được phân bổ tầm quan trọng công bằng.
 
 ### 4.2. Tổng hợp dự đoán & Đánh giá Out-of-Bag (OOB)
 - **Tổng hợp xác suất (Soft Voting):** $\hat{P}(y=c \mid x) = \frac{1}{B} \sum_{b=1}^{B} P_b(y=c \mid x)$.

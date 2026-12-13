@@ -55,7 +55,7 @@ Thay vì duyệt vòng lặp Python qua hàng nghìn ngưỡng ứng viên, `Cus
 ### Câu 8: Sự khác biệt cốt lõi giữa Decision Tree và Random Forest thể hiện thế nào trong thực nghiệm?
 **Trả lời:**  
 - **Decision Tree** khi tăng `max_depth` lên `20` hoặc `None` đạt Train Macro-F1 gần 100% nhưng CV Macro-F1 giảm rõ rệt — minh chứng điển hình của **Overfitting** (phương sai cao). Khi giới hạn `max_depth` hoặc tăng `min_samples_leaf`, cây tổng quát hóa tốt hơn nhưng vẫn bị giới hạn bởi biên quyết định hình bậc thang (song song trục tọa độ).
-- **Random Forest** kết hợp Bootstrap Sampling (Bagging) và chọn ngẫu nhiên tập con đặc trưng tại mỗi nút (`max_features='sqrt'`, chỉ xét 4/16 đặc trưng) giúp giảm tương quan giữa các cây, làm mượt biên quyết định và triệt tiêu đáng kể phương sai. Kết quả là Random Forest vượt rõ rệt Decision Tree cả về Accuracy lẫn Macro-F1 và giữ ổn định khi tăng độ sâu cây, đồng thời có đánh giá **OOB Accuracy** nhất quán rất sát với 5-Fold CV.
+- **Random Forest** kết hợp Bootstrap Sampling (Bagging) và chọn ngẫu nhiên tập con đặc trưng tại mỗi nút (`max_features ∈ {sqrt=4, 6, 8}`, tối ưu ở `max_features=8`, đối chiếu với Bagging thuần `all=16`) giúp giảm tương quan giữa các cây, làm mượt biên quyết định, đảm bảo cả 16/16 đặc trưng đều có Feature Importance dương và triệt tiêu đáng kể phương sai. Kết quả là Random Forest vượt rõ rệt Decision Tree cả về Accuracy lẫn Macro-F1 và giữ ổn định khi tăng độ sâu cây, đồng thời có đánh giá **OOB Accuracy (`92,49%`)** nhất quán rất sát với 5-Fold CV.
 
 ### Câu 9: Vì sao dùng Cross-Entropy Loss với Softmax cho MLP chứ không dùng MSE? Vai trò của Dropout và Early Stopping là gì?
 **Trả lời:**  
@@ -81,8 +81,8 @@ Quan sát Confusion Matrix và F1 từng lớp trên cả 5 mô hình:
 ### Câu 12: Nếu triển khai thực tế vào dây chuyền phân loại hạt nông sản, nhóm đề xuất chọn mô hình nào?
 **Trả lời:**  
 Không chỉ chọn theo Accuracy cao nhất mà xét tổng thể đánh đổi:
-- **Ưu tiên độ chính xác & ổn định cao nhất trên dữ liệu hình dạng:** **SVM (RBF Kernel)** và **MLP** đều đạt độ chính xác và Macro-F1 top đầu (~93%–94%+), trong đó **MLP** có lợi thế thời gian suy luận cực nhanh (tính bằng micro-giây/mẫu, dễ xuất sang ONNX/TensorRT cho dây chuyền tốc độ cao) và dễ mở rộng khi dữ liệu tăng lên hàng trăm nghìn hạt (trong khi SVM Kernel tốn $O(N^2)$ lúc huấn luyện).
-- **Ưu tiên khả năng giải thích cho chuyên gia nông nghiệp:** **Random Forest** (kèm Feature Importance) hoặc **Decision Tree** độ sâu vừa phải giúp truy vết rõ ngưỡng kích thước/độ tròn nào quyết định giống đậu.
+- **Ưu tiên độ chính xác & ổn định cao nhất trên dữ liệu hình dạng:** **SVM (RBF Kernel, `C=10, gamma='scale'`, hội tụ 7/7 lớp OvR)** đạt Test Macro-F1 cao nhất (`93,48%`, Test Acc `92,40%`), còn **MLP (PyTorch)** đồng hạng nhất Test Accuracy (`92,40%`), dẫn đầu 5-Fold CV Macro-F1 (`94,36%`) và ROC-AUC (`0,9952`) với kích thước mô hình nhỏ nhất (`0,055 MB`) và độ trễ suy luận siêu thấp (`0,00068 ms/mẫu`, dễ xuất sang ONNX/TensorRT cho dây chuyền tốc độ cao và mở rộng dữ liệu lớn).
+- **Ưu tiên khả năng giải thích cho chuyên gia nông nghiệp:** **Random Forest** (`max_features=8`, 16/16 đặc trưng đều có Feature Importance dương) hoặc **Decision Tree** độ sâu 10 (suy luận nhanh nhất `0,00065 ms/mẫu`) giúp truy vết rõ ngưỡng kích thước/độ tròn nào quyết định giống đậu.
 - **Không nên dùng KNN cho dây chuyền thời gian thực lớn** vì chi phí suy luận tăng tuyến tính theo kích thước tập Train ($O(N \cdot d)$) và tốn bộ nhớ lưu toàn bộ dữ liệu.
 
 ### Câu 13: Chức năng nhận diện từ ảnh bằng OpenCV trong Streamlit có đạt độ chính xác ngang kết quả Test trên UCI không?

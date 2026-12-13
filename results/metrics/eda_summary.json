@@ -19,7 +19,7 @@
       "ShapeFactor2": "float64",
       "ShapeFactor3": "float64",
       "ShapeFactor4": "float64",
-      "Class": "object"
+      "Class": "str"
     },
     "total_missing": 0,
     "missing_per_col": {
@@ -67,10 +67,10 @@
       },
       "MajorAxisLength": {
         "q1": 253.3036327107013,
-        "q3": 376.4950124297297,
-        "iqr": 123.19137971902839,
-        "lower_fence": 68.51656313215872,
-        "upper_fence": 561.2820820082723,
+        "q3": 376.4950124297296,
+        "iqr": 123.19137971902833,
+        "lower_fence": 68.51656313215878,
+        "upper_fence": 561.2820820082721,
         "n_outliers": 379,
         "pct_outliers": 2.7845125266328705
       },
@@ -111,11 +111,11 @@
         "pct_outliers": 4.040849313055617
       },
       "EquivDiameter": {
-        "q1": 215.0680034367735,
+        "q1": 215.06800343677347,
         "q3": 279.4464667024921,
-        "iqr": 64.37846326571861,
-        "lower_fence": 118.50030853819558,
-        "upper_fence": 376.01416160107,
+        "iqr": 64.37846326571864,
+        "lower_fence": 118.50030853819551,
+        "upper_fence": 376.01416160107004,
         "n_outliers": 526,
         "pct_outliers": 3.864521343031372
       },
@@ -130,10 +130,10 @@
       },
       "Solidity": {
         "q1": 0.9856703983135917,
-        "q3": 0.9900131099788996,
-        "iqr": 0.0043427116653078635,
-        "lower_fence": 0.9791563308156299,
-        "upper_fence": 0.9965271774768614,
+        "q3": 0.9900131099788995,
+        "iqr": 0.004342711665307752,
+        "lower_fence": 0.9791563308156301,
+        "upper_fence": 0.9965271774768611,
         "n_outliers": 778,
         "pct_outliers": 5.715965028285945
       },
@@ -156,20 +156,20 @@
         "pct_outliers": 0.8008228638601131
       },
       "ShapeFactor1": {
-        "q1": 0.00589991741158205,
-        "q3": 0.0072714201594469,
-        "iqr": 0.00137150274786485,
-        "lower_fence": 0.003842663289784775,
-        "upper_fence": 0.009328674281244176,
+        "q1": 0.005899917411582092,
+        "q3": 0.007271420159446909,
+        "iqr": 0.0013715027478648162,
+        "lower_fence": 0.003842663289784868,
+        "upper_fence": 0.009328674281244132,
         "n_outliers": 533,
         "pct_outliers": 3.9159503342884436
       },
       "ShapeFactor2": {
-        "q1": 0.0011535202279788,
-        "q3": 0.00217026830115465,
-        "iqr": 0.0010167480731758502,
-        "lower_fence": -0.00037160188178497516,
-        "upper_fence": 0.0036953904109184254,
+        "q1": 0.0011535202279788705,
+        "q3": 0.0021702683011547387,
+        "iqr": 0.0010167480731758682,
+        "lower_fence": -0.0003716018817849318,
+        "upper_fence": 0.003695390410918541,
         "n_outliers": 0,
         "pct_outliers": 0.0
       },
@@ -184,10 +184,10 @@
       },
       "ShapeFactor4": {
         "q1": 0.9937028954563084,
-        "q3": 0.9978825430406696,
-        "iqr": 0.004179647584361179,
-        "lower_fence": 0.9874334240797666,
-        "upper_fence": 1.0041520144172114,
+        "q3": 0.9978825430406695,
+        "iqr": 0.004179647584361068,
+        "lower_fence": 0.9874334240797669,
+        "upper_fence": 1.0041520144172111,
         "n_outliers": 767,
         "pct_outliers": 5.635148042024833
       }
@@ -225,16 +225,16 @@
     "imbalance_ratio_max_to_min": 6.793103448275862,
     "normalized_class_entropy": 0.942737050809139,
     "formula_verification": {
-      "AspectRation_vs_L_div_l_max_abs_err": 1.1102230246251565e-15,
-      "Eccentricity_vs_sqrt_1_minus_l_div_L_sq_max_abs_err": 7.771561172376096e-16,
+      "AspectRation_vs_L_div_l_max_abs_err": 0.0,
+      "Eccentricity_vs_sqrt_1_minus_l_div_L_sq_max_abs_err": 3.3306690738754696e-16,
       "EquivDiameter_vs_sqrt_4A_div_pi_max_abs_err": 1.1368683772161603e-13,
       "Solidity_vs_A_div_C_max_abs_err": 1.1102230246251565e-16,
-      "roundness_vs_4piA_div_P2_max_abs_err": 5.551115123125783e-16,
-      "Compactness_vs_Ed_div_L_max_abs_err": 3.3306690738754696e-16,
-      "ShapeFactor1_vs_L_div_A_max_abs_err": 1.0061396160665481e-16,
-      "ShapeFactor2_vs_A_div_L3_max_abs_err": 1.0061396160665481e-16,
-      "ShapeFactor3_vs_4A_div_piL2_max_abs_err": 5.551115123125783e-16,
-      "ShapeFactor4_vs_4A_div_piLl_max_abs_err": 6.661338147750939e-16
+      "roundness_vs_4piA_div_P2_max_abs_err": 0.0,
+      "Compactness_vs_Ed_div_L_max_abs_err": 1.1102230246251565e-16,
+      "ShapeFactor1_vs_L_div_A_max_abs_err": 1.734723475976807e-18,
+      "ShapeFactor2_vs_A_div_L3_max_abs_err": 8.673617379884035e-19,
+      "ShapeFactor3_vs_4A_div_piL2_max_abs_err": 2.220446049250313e-16,
+      "ShapeFactor4_vs_4A_div_piLl_max_abs_err": 3.3306690738754696e-16
     }
   },
   "high_correlation_pairs_abs_ge_085": [
@@ -251,17 +251,17 @@
     {
       "feature_1": "Perimeter",
       "feature_2": "EquivDiameter",
-      "pearson_r": 0.9913804295980644
+      "pearson_r": 0.991380429598064
     },
     {
       "feature_1": "AspectRation",
       "feature_2": "Compactness",
-      "pearson_r": -0.9876872990527669
+      "pearson_r": -0.9876872990527673
     },
     {
       "feature_1": "ConvexArea",
       "feature_2": "EquivDiameter",
-      "pearson_r": 0.9852262521812034
+      "pearson_r": 0.9852262521812032
     },
     {
       "feature_1": "Area",
@@ -276,7 +276,7 @@
     {
       "feature_1": "AspectRation",
       "feature_2": "ShapeFactor3",
-      "pearson_r": -0.9785922752809352
+      "pearson_r": -0.9785922752809353
     },
     {
       "feature_1": "Perimeter",
@@ -296,17 +296,17 @@
     {
       "feature_1": "Area",
       "feature_2": "Perimeter",
-      "pearson_r": 0.9667221821788794
+      "pearson_r": 0.9667221821788795
     },
     {
       "feature_1": "MajorAxisLength",
       "feature_2": "EquivDiameter",
-      "pearson_r": 0.9617333598397034
+      "pearson_r": 0.9617333598397031
     },
     {
       "feature_1": "Area",
       "feature_2": "MinorAxisLength",
-      "pearson_r": 0.9516015990191635
+      "pearson_r": 0.9516015990191636
     },
     {
       "feature_1": "MinorAxisLength",
@@ -316,12 +316,12 @@
     {
       "feature_1": "MinorAxisLength",
       "feature_2": "EquivDiameter",
-      "pearson_r": 0.948538893918543
+      "pearson_r": 0.9485388939185428
     },
     {
       "feature_1": "MinorAxisLength",
       "feature_2": "ShapeFactor1",
-      "pearson_r": -0.9472041671038306
+      "pearson_r": -0.9472041671038304
     },
     {
       "feature_1": "MajorAxisLength",
@@ -331,47 +331,47 @@
     {
       "feature_1": "Area",
       "feature_2": "MajorAxisLength",
-      "pearson_r": 0.9318335947128645
+      "pearson_r": 0.9318335947128646
     },
     {
       "feature_1": "AspectRation",
       "feature_2": "Eccentricity",
-      "pearson_r": 0.9242925542796033
+      "pearson_r": 0.9242925542796034
     },
     {
       "feature_1": "Perimeter",
       "feature_2": "MinorAxisLength",
-      "pearson_r": 0.9131785552664614
+      "pearson_r": 0.9131785552664615
     },
     {
       "feature_1": "EquivDiameter",
       "feature_2": "ShapeFactor1",
-      "pearson_r": -0.8927407307501772
+      "pearson_r": -0.8927407307501771
     },
     {
       "feature_1": "ShapeFactor2",
       "feature_2": "ShapeFactor3",
-      "pearson_r": 0.8729707785221522
+      "pearson_r": 0.8729707785221534
     },
     {
       "feature_1": "Compactness",
       "feature_2": "ShapeFactor2",
-      "pearson_r": 0.868939199252071
+      "pearson_r": 0.8689391992520712
     },
     {
       "feature_1": "Perimeter",
       "feature_2": "ShapeFactor1",
-      "pearson_r": -0.8646229449781967
+      "pearson_r": -0.8646229449781985
     },
     {
       "feature_1": "Eccentricity",
       "feature_2": "ShapeFactor2",
-      "pearson_r": -0.8601407863156134
+      "pearson_r": -0.8601407863156129
     },
     {
       "feature_1": "MajorAxisLength",
       "feature_2": "ShapeFactor2",
-      "pearson_r": -0.8592376422660574
+      "pearson_r": -0.8592376422660594
     }
   ],
   "top_discriminative_features_anova": [
@@ -379,105 +379,105 @@
       "Feature": "Area",
       "ANOVA_F": 29017.510461890903,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 1.0368097479301668
+      "Mutual_Info": 1.0368097479301677
     },
     {
       "Feature": "ConvexArea",
       "ANOVA_F": 28961.791216714013,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 1.038619735219727
+      "Mutual_Info": 1.0386197352197282
     },
     {
       "Feature": "EquivDiameter",
-      "ANOVA_F": 25444.54779389819,
+      "ANOVA_F": 25444.54779389988,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 1.0370504526176496
+      "Mutual_Info": 1.0370504526176505
     },
     {
       "Feature": "Perimeter",
       "ANOVA_F": 24283.66370813272,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 1.0569068510093056
+      "Mutual_Info": 1.0569068510093065
     },
     {
       "Feature": "MinorAxisLength",
       "ANOVA_F": 22442.38638169872,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 0.9280228256228278
+      "Mutual_Info": 0.9280228256228287
     },
     {
       "Feature": "MajorAxisLength",
       "ANOVA_F": 21622.237935955447,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 0.9964017868966248
+      "Mutual_Info": 0.9964017868966257
     },
     {
       "Feature": "ShapeFactor2",
-      "ANOVA_F": 12329.883852509627,
+      "ANOVA_F": 12329.883852509305,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 0.954663500334084
+      "Mutual_Info": 0.9546635003340846
     },
     {
       "Feature": "ShapeFactor1",
-      "ANOVA_F": 12081.321126820636,
+      "ANOVA_F": 12081.321126816716,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 0.9310710825322817
+      "Mutual_Info": 0.9310710825322825
     },
     {
       "Feature": "AspectRation",
-      "ANOVA_F": 10376.97915349534,
+      "ANOVA_F": 10376.97915349483,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 0.8196080899413816
+      "Mutual_Info": 0.8196080899413825
     },
     {
       "Feature": "Compactness",
       "ANOVA_F": 10166.117904059529,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 0.835602188471712
+      "Mutual_Info": 0.8356021884717126
     },
     {
       "Feature": "ShapeFactor3",
       "ANOVA_F": 9900.4378385026,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 0.8355835858603065
+      "Mutual_Info": 0.8355835858603076
     },
     {
       "Feature": "Eccentricity",
       "ANOVA_F": 8276.744013930364,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 0.8196334684003899
+      "Mutual_Info": 0.8196334684003908
     },
     {
       "Feature": "roundness",
-      "ANOVA_F": 6156.43031273634,
+      "ANOVA_F": 6156.430312735387,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 0.7995597157071561
+      "Mutual_Info": 0.799559715707157
     },
     {
       "Feature": "ShapeFactor4",
-      "ANOVA_F": 1255.1053003674363,
+      "ANOVA_F": 1255.1053004057967,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 0.3665202148324189
+      "Mutual_Info": 0.3665202148324198
     },
     {
       "Feature": "Solidity",
-      "ANOVA_F": 631.724470526501,
+      "ANOVA_F": 631.7244705314715,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 0.23411459173113291
+      "Mutual_Info": 0.2341145917311338
     },
     {
       "Feature": "Extent",
       "ANOVA_F": 422.30232049507543,
       "ANOVA_p_value": 0.0,
-      "Mutual_Info": 0.1989646492802648
+      "Mutual_Info": 0.1989646492802657
     }
   ],
   "pca_explained_variance_ratio": {
-    "PC1": 0.5546643861267669,
-    "PC2": 0.26430973178662454,
-    "PC3": 0.08006564228535348,
-    "cumulative_2d": 0.8189741179133915,
-    "cumulative_3d": 0.899039760198745
+    "PC1": 0.554664386126767,
+    "PC2": 0.2643097317866243,
+    "PC3": 0.0800656422853534,
+    "cumulative_2d": 0.8189741179133914,
+    "cumulative_3d": 0.8990397601987448
   },
   "generated_figures": [
     "eda_class_distribution.png",

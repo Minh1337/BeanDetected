@@ -34,12 +34,14 @@ def main() -> None:
     roc_data = load_json(metrics_dir / "roc_curves_ovr.json")
 
     best_row = mlp_cv.loc[mlp_cv["cv_macro_f1_mean"].idxmax()]
+    n_unique = int((~mlp_cv["is_cached"]).sum()) if "is_cached" in mlp_cv.columns else int(len(mlp_cv))
     final["cv_best_summary"]["MLP"] = {
         "cv_acc_mean": float(best_row["cv_acc_mean"]),
         "cv_acc_std": float(best_row["cv_acc_std"]),
         "cv_macro_f1_mean": float(best_row["cv_macro_f1_mean"]),
         "cv_macro_f1_std": float(best_row["cv_macro_f1_std"]),
-        "n_configs_tested": int(len(mlp_cv)),
+        "n_configs_tested": n_unique,
+        "n_sweep_rows": int(len(mlp_cv)),
     }
     final["best_hyperparameters"]["MLP"] = best_mlp
 
@@ -88,7 +90,7 @@ def main() -> None:
                 "Training Time (s)": tm["train_time_sec"],
                 "Inference Time (s)": tm["inference_time_sec"],
                 "Inference (ms/mẫu)": tm["inference_ms_per_sample"],
-                "Memory (MB)": tm["memory_mb"],
+                "Model Size (MB)": tm.get("model_size_mb", tm["memory_mb"]),
             }
         )
         before_after_rows.append(

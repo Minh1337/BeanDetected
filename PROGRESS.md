@@ -1,7 +1,7 @@
 # NHẬT KÝ TIẾN ĐỘ DỰ ÁN (PROGRESS)
 
-**Ngày hoàn thành:** 2026-11-27  
-**Môi trường kiểm chứng hiện tại:** Windows 64-bit, AMD Ryzen 5 7535HS (12 luồng), khoảng 7,3 GiB RAM khả dụng, NVIDIA GeForce RTX 3050 Laptop GPU (4 GiB VRAM), Python 3.11.9, PyTorch 2.6.0+cu124.
+**Ngày cập nhật & tái lập toàn diện:** 2026-12-13  
+**Môi trường kiểm chứng hiện tại:** Windows 64-bit, CPU 12 luồng (AMD Ryzen 5 7535HS), Python 3.12.10 (`.venv`, đồng bộ với GitHub Actions CI), PyTorch 2.15.0+cpu, Scikit-learn 1.7.2, Streamlit 1.67.0.
 
 ---
 
@@ -34,7 +34,7 @@
   2. Trong lần chạy SVM đầu tiên (`max_iter=1500`, `coef0=0.0`), SMO trên Linear Kernel ở `C=10, 100` bị dao động bước lớn chưa hội tụ (CV F1 tụt xuống 55% và 15%). Nguyên nhân được chẩn đoán định lượng (hạt nhân tuyến tính không bị chặn gây bước nhảy $\alpha$ chạm trần $C=100$). Đã nâng cấp nhánh Linear Kernel bằng bộ giải **SciPy L-BFGS-B vector hóa** (bài toán gốc L2-SVM kèm khôi phục KKT dual $\alpha_i$, Support Vectors và lề hình học), đặt `coef0=1.0` cho Polynomial Kernel và nâng `max_iter=3000` cho SMO phi tuyến. Sau nâng cấp, Linear Kernel `C=0.1..100` hội tụ trong `<0.55s/fold` đạt `92.94%–93.51%` CV Macro-F1 và Polynomial `deg=3` đạt `94.38%` CV Macro-F1.
 
 ### Giai đoạn 9: Kiểm thử và đối chiếu Scikit-learn ✅
-- **Unit Test:** `python -m pytest -v tests/` → **15/15 PASSED** (thời gian phụ thuộc phần cứng).
+- **Unit Test:** `python -m pytest -v tests/` → **16/16 PASSED** (bổ sung kiểm thử batch rỗng cho cả 5 mô hình, chẩn đoán hội tụ SVM, tải an toàn `weights_only=True` cho MLP, và đa dạng Feature Importance của Random Forest).
 - **Đối chiếu Scikit-learn (`results/tables/sklearn_verification.csv`):**
   - KNN: trùng khớp **100.00%** (`92.66%` Acc / `93.80%` F1).
   - SVM (RBF OvR vs SVC): trùng khớp **98.66%** (`93.31%` vs `93.35%` Acc; `94.60%` vs `94.43%` F1).
@@ -42,18 +42,22 @@
   - Random Forest: trùng khớp **97.78%** (`92.62%` vs `92.89%` Acc).
 
 ### Giai đoạn 10 & 11: Thực nghiệm 5-Fold CV, đánh giá Test & trực quan hóa 300 DPI ✅
-- **Tổng số cấu hình thực nghiệm:** **168 cấu hình** × 5 folds = **840 lượt huấn luyện CV** (`KNN: 35`, `SVM: 33`, `DT: 43`, `RF: 29`, `MLP: 28`).
-- **Quy trình MLP được siết chặt:** Mỗi outer fold giữ riêng để chấm điểm; MLP tạo validation phân tầng nội bộ trong phần train của fold để Early Stopping. Thống kê loss/accuracy trên CUDA được cộng dồn trên thiết bị và chỉ chuyển về CPU mỗi epoch.
+- **Tổng số cấu hình thực nghiệm duy nhất (đã khử lặp lưới tuning):** **150 cấu hình duy nhất** × 5 folds = **750 lượt huấn luyện CV** (`KNN: 35`, `SVM: 33`, `DT: 33`, `RF: 26`, `MLP: 23`). Chạy lại toàn bộ trong 1 phiên sạch `python main.py --stage all` (`random_seed = 42`).
+- **Cải tiến kỹ thuật trong đợt tái lập toàn diện:**
+  - **SVM:** Theo dõi `cv_converged_rate` trong 5-Fold CV, ưu tiên cấu hình hội tụ >= 95% và đặt `max_iter=15000` cho mô hình cuối → `RBF (C=10, gamma='scale')` hội tụ **100% (7/7 lớp OvR)**, vượt baseline trên Test và khôi phục `BOMBAY = 100.00%`.
+  - **Random Forest:** Bỏ `log2` bị trùng `sqrt=4` trên 16 đặc trưng, khảo sát `max_features ∈ {sqrt, 6, 8}` đối chiếu với Bagging thuần (`all=16`), giữ nguyên tắc Random Feature Selection (`max_features=8`) → toàn bộ 16/16 đặc trưng có MDI Feature Importance dương (hết hiện tượng 3 đặc trưng bằng 0).
+  - **MLP:** Tối ưu mini-batch trực tiếp bằng tensor indexing cho cả CPU/GPU, khử lặp 6 lần cấu hình baseline bằng cache CV, sửa lỗi truyền đúng `patience` & `weight_decay` từ dòng thắng CV, dùng `weights_only=True` khi tải checkpoint.
+  - **Đo kích thước mô hình công bằng:** Thay chỉ số process RSS bằng `Model Size (MB)` đo trực tiếp trên artifact đã lưu (`0.055 MB` đến `13.698 MB`), kiểm chứng trực tiếp bảng độ phức tạp bộ nhớ lý thuyết.
 - **Kết quả cuối cùng trên tập Test độc lập (`N = 2.709`):**
-  - **MLP (PyTorch CUDA):** **Acc `92.62%`, Macro-F1 `93.63%` (cao nhất)**, **ROC-AUC `0.9953` (cao nhất)**, CV Macro-F1 `94.30% ± 0.35%`, **Infer `0.00174 ms/mẫu` (nhanh nhất)**.
-  - **SVM:** Acc `92.14%`, Macro-F1 `93.13%`, ROC-AUC `0.9932`, **CV Macro-F1 `94.38% ± 0.49%` (cao nhất)**.
-  - **Random Forest:** Acc `92.06%`, Macro-F1 `93.21%`, ROC-AUC `0.9934`, OOB `92.42%`.
-  - **KNN:** Acc `91.92%`, Macro-F1 `93.09%`, ROC-AUC `0.9912` (ablation không chuẩn hóa tụt -20.67% Macro-F1).
-  - **Decision Tree:** Acc `90.22%`, Macro-F1 `91.32%`, ROC-AUC `0.9745` (kiểm chứng bất biến chuẩn hóa khớp chính xác tới 16 chữ số).
+  - **SVM (RBF OvR, 7/7 hội tụ):** **Acc `92.40%` (đồng hạng 1), Macro-F1 `93.48%` (cao nhất)**, ROC-AUC `0.9928`, CV Macro-F1 `94.35% ± 0.43%`, Size `1.143 MB`.
+  - **MLP (PyTorch):** **Acc `92.40%` (đồng hạng 1)**, Macro-F1 `93.38%`, **ROC-AUC `0.9952` (cao nhất)**, **CV Macro-F1 `94.36% ± 0.56%` (cao nhất)**, Infer `0.00068 ms/mẫu`, **Size `0.055 MB` (nhỏ nhất)**.
+  - **KNN (NumPy):** Acc `91.92%`, Macro-F1 `93.09%`, ROC-AUC `0.9912`, **Train `0.002 s` (nhanh nhất)** (ablation không chuẩn hóa tụt -20.67% Macro-F1).
+  - **Random Forest (OOB):** Acc `91.73%`, Macro-F1 `92.93%`, ROC-AUC `0.9911`, CV Macro-F1 `93.89% ± 0.51%`, OOB Train `92.49%`, Size `13.698 MB`.
+  - **Decision Tree (CART):** Acc `90.22%`, Macro-F1 `91.32%`, ROC-AUC `0.9745`, **Infer `0.00065 ms/mẫu` (nhanh nhất)**, Size `0.109 MB` (kiểm chứng bất biến chuẩn hóa khớp chính xác tới 16 chữ số).
 - **Trực quan hóa:** Xuất đủ **25 biểu đồ PNG độ phân giải 300 DPI** (7 EDA + 18 thực nghiệm/so sánh) trong `results/figures/`.
 
 ### Giai đoạn 12, 13 & 14: Ứng dụng Streamlit, 8 Notebooks, Báo cáo Word & Nghiệm thu ✅
-- **Ứng dụng minh họa:** `app/app.py` (6 trang tiếng Việt, dự đoán 1 mẫu/CSV, so sánh 5 mô hình, trích xuất ảnh OpenCV kèm cảnh báo tương thích tỷ lệ UCI).
+- **Ứng dụng minh họa:** `app/app.py` (6 trang tiếng Việt, đồng bộ API Streamlit 1.67+, dự đoán 1 mẫu/CSV, so sánh 5 mô hình, trích xuất ảnh OpenCV + Watershed kèm cảnh báo tương thích tỷ lệ UCI).
 - **8 Jupyter Notebooks:** Đã xây dựng và thực thi trực tiếp thành công toàn bộ 8 notebook (`notebooks/01_*.ipynb` → `08_*.ipynb`).
-- **Báo cáo khoa học Word & Tài liệu bảo vệ:** `reports/Bao_Cao_Khoa_Hoc_Phan_Loai_Giong_Dau.docx` (6 chương chuẩn khoa học, 100% số liệu & biểu đồ trích trực tiếp từ thực nghiệm), `docs/ALGORITHM_PRINCIPLES.md`, `docs/DEFENSE_QA.md`, `README.md`.
-- **Lỗi tồn tại:** Không còn lỗi chặn nghiệm thu. Ghi nhận minh bạch hạn chế miền ảnh thực tế của OpenCV (chưa đánh giá định lượng trên tập ảnh thực địa riêng).
+- **Báo cáo khoa học Word & Tài liệu bảo vệ:** `reports/Bao_Cao_Khoa_Hoc_Phan_Loai_Giong_Dau.docx` (6 chương chuẩn khoa học, 100% số liệu & biểu đồ trích trực tiếp từ đợt tái lập mới nhất), `docs/ALGORITHM_PRINCIPLES.md`, `docs/DEFENSE_QA.md`, `README.md`.
+- **Lỗi tồn tại:** Không còn lỗi chặn nghiệm thu. Đã xóa `data/images/Microsoft.Services.Store.winmd` và thêm `*.lnk` vào `.gitignore`. Ghi nhận minh bạch hạn chế miền ảnh thực tế của OpenCV (chưa đánh giá định lượng trên tập ảnh thực địa riêng).

@@ -47,7 +47,7 @@ class BinarySVM:
         degree: int = 3,
         coef0: float = 0.0,
         tol: float = 1e-3,
-        max_iter: int = 2000,
+        max_iter: int = 6000,
         cache_rows: int = 2048,
         sv_tol: float = 1e-6,
     ) -> None:
@@ -282,14 +282,9 @@ class BinarySVM:
         self.dual_coef_ = (alpha[sv_mask] * y_arr[sv_mask]).copy()
         self.alphas_ = alpha
 
-        # Explicit hyperplane w and geometric margin for linear kernel
-        if self.kernel == "linear":
-            self.w_ = self.dual_coef_ @ self.support_vectors_
-            w_norm = float(np.linalg.norm(self.w_))
-            self.margin_ = (2.0 / w_norm) if w_norm > 1e-12 else float("inf")
-        else:
-            self.w_ = None
-            self.margin_ = None
+        # Nonlinear kernels have no explicit finite-dimensional hyperplane normal w
+        self.w_ = None
+        self.margin_ = None
 
         # Compute empirical training Hinge Loss directly from final gradient:
         # Since G_t = y_t (f(x_t) - b) - 1, we have y_t f(x_t) = G_t + 1 + y_t * b
@@ -352,6 +347,8 @@ class BinarySVM:
         X_arr = np.asarray(X, dtype=np.float64)
         if self.support_vectors_ is None or self.dual_coef_ is None:
             raise RuntimeError("BinarySVM must be fitted before calling decision_function.")
+        if X_arr.shape[0] == 0:
+            return np.empty((0,), dtype=np.float64)
         if len(self.support_vectors_) == 0:
             return np.full(X_arr.shape[0], self.b_, dtype=np.float64)
 
@@ -389,7 +386,7 @@ class CustomSVMClassifier(BaseClassifier):
         degree: int = 3,
         coef0: float = 0.0,
         tol: float = 1e-3,
-        max_iter: int = 2000,
+        max_iter: int = 6000,
         cache_rows: int = 2048,
         n_jobs: int = 1,
     ) -> None:
@@ -481,11 +478,14 @@ class CustomSVMClassifier(BaseClassifier):
 
     def get_training_diagnostics(self) -> Dict[str, object]:
         """Return per-class support vector counts, iterations, convergence, and hinge losses."""
+        conv_flags = [bool(est.converged_) for est in self.estimators_]
         return {
             "n_support_per_class": [int(x) for x in (self.n_support_ if self.n_support_ is not None else [])],
             "total_support_vectors_ovr": int(np.sum(self.n_support_)) if self.n_support_ is not None else 0,
-            "n_iter_per_class": [est.n_iter_ for est in self.estimators_],
-            "converged_per_class": [est.converged_ for est in self.estimators_],
+            "n_iter_per_class": [int(est.n_iter_) for est in self.estimators_],
+            "converged_per_class": conv_flags,
+            "all_converged": bool(all(conv_flags)) if conv_flags else False,
+            "converged_rate": float(np.mean(conv_flags)) if conv_flags else 0.0,
             "mean_train_hinge_loss": float(np.mean([est.train_hinge_loss_ for est in self.estimators_]))
             if self.estimators_
             else 0.0,

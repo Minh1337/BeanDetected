@@ -10,10 +10,10 @@
       "Sklearn_Macro_F1": 0.937970798999415,
       "F1_Diff": 0.0,
       "Prediction_Agreement": 1.0,
-      "Custom_Train_s": 0.0018866000000343774,
-      "Sklearn_Train_s": 0.0008880000000317523,
-      "Custom_Infer_s": 0.4964407000002211,
-      "Sklearn_Infer_s": 0.09099900000001071
+      "Custom_Train_s": 0.0010986000002048968,
+      "Sklearn_Train_s": 0.0007741999997961102,
+      "Custom_Infer_s": 0.4374121999999261,
+      "Sklearn_Infer_s": 0.060456799999883515
     },
     {
       "Algorithm": "SVM (RBF, C=1.0, gamma=scale, OvR)",
@@ -24,10 +24,10 @@
       "Sklearn_Macro_F1": 0.9442874779493219,
       "F1_Diff": 0.0017224264495611097,
       "Prediction_Agreement": 0.9866174434702354,
-      "Custom_Train_s": 1.2831707999998798,
-      "Sklearn_Train_s": 0.3189770999997563,
-      "Custom_Infer_s": 0.21506700000009005,
-      "Sklearn_Infer_s": 0.26091730000007374
+      "Custom_Train_s": 1.3891753999996581,
+      "Sklearn_Train_s": 0.28775319999977,
+      "Custom_Infer_s": 0.22058289999995395,
+      "Sklearn_Infer_s": 0.37049630000001343
     },
     {
       "Algorithm": "Decision Tree (gini, max_depth=10)",
@@ -38,10 +38,10 @@
       "Sklearn_Macro_F1": 0.9216021169581311,
       "F1_Diff": -0.0011029658945095333,
       "Prediction_Agreement": 0.9926165205353022,
-      "Custom_Train_s": 0.4366405999999188,
-      "Sklearn_Train_s": 0.15206249999982901,
-      "Custom_Infer_s": 0.0021801999996569066,
-      "Sklearn_Infer_s": 0.0005027000001973647
+      "Custom_Train_s": 0.36363059999985126,
+      "Sklearn_Train_s": 0.1457274000003963,
+      "Custom_Infer_s": 0.0017493000000285974,
+      "Sklearn_Infer_s": 0.00043779999987236806
     },
     {
       "Algorithm": "Random Forest (n=50, max_depth=15, sqrt)",
@@ -52,10 +52,10 @@
       "Sklearn_Macro_F1": 0.9406601292208229,
       "F1_Diff": -0.0028727588683248317,
       "Prediction_Agreement": 0.9778495616059067,
-      "Custom_Train_s": 12.573905600000217,
-      "Sklearn_Train_s": 0.4406176000002233,
-      "Custom_Infer_s": 0.12417529999993349,
-      "Sklearn_Infer_s": 0.014100800000051095
+      "Custom_Train_s": 10.129571199999646,
+      "Sklearn_Train_s": 0.5119471000002704,
+      "Custom_Infer_s": 0.11711019999984273,
+      "Sklearn_Infer_s": 0.013632300000153919
     }
   ]
 }

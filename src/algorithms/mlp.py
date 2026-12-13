@@ -6,7 +6,6 @@ from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
 import numpy as np
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader, TensorDataset
 from sklearn.metrics import f1_score
 from sklearn.model_selection import StratifiedShuffleSplit
 
@@ -182,23 +181,13 @@ class BeanMLPClassifier(BaseClassifier):
             else None
         )
 
-        if device.type == "cuda":
-            # The training matrix is small for this tabular task. Keeping it in
-            # VRAM avoids thousands of tiny host-to-device copies per fit.
-            X_tr_t = torch.from_numpy(X_tr).to(device)
-            y_tr_t = torch.from_numpy(y_tr).to(device)
-            shuffle_generator = torch.Generator(device=device)
-            shuffle_generator.manual_seed(self.random_state)
-            train_loader = None
-        else:
-            g = torch.Generator()
-            g.manual_seed(self.random_state)
-            train_ds = TensorDataset(torch.from_numpy(X_tr), torch.from_numpy(y_tr))
-            train_loader = DataLoader(
-                train_ds, batch_size=self.batch_size, shuffle=True, generator=g
-            )
-            X_tr_t = None
-            y_tr_t = None
+        # Keep tabular training tensors directly on the target device (CPU or CUDA)
+        # and slice shuffled mini-batches via randperm. This removes Python DataLoader
+        # per-sample overhead on both CPU and GPU while remaining fully deterministic.
+        X_tr_t = torch.from_numpy(X_tr).to(device)
+        y_tr_t = torch.from_numpy(y_tr).to(device)
+        shuffle_generator = torch.Generator(device=device)
+        shuffle_generator.manual_seed(self.random_state)
 
         X_va_t = torch.from_numpy(X_va).to(device)
         y_va_t = torch.from_numpy(y_va).to(device)
@@ -217,10 +206,10 @@ class BeanMLPClassifier(BaseClassifier):
         best_state = copy.deepcopy(self.model_.state_dict())
         best_epoch = 0
         no_improve = 0
+        use_cuda_metrics = device.type == "cuda"
 
         for epoch in range(1, self.epochs + 1):
             self.model_.train()
-            use_cuda_metrics = device.type == "cuda"
             if use_cuda_metrics:
                 # Avoid synchronizing the GPU for every mini-batch just to read
                 # scalar training metrics. Transfer the totals once per epoch.
@@ -231,22 +220,11 @@ class BeanMLPClassifier(BaseClassifier):
                 correct = 0
             total = 0
 
-            if device.type == "cuda":
-                order = torch.randperm(
-                    len(y_tr_t), generator=shuffle_generator, device=device
-                )
-                batches = (
-                    (X_tr_t[batch_indices], y_tr_t[batch_indices])
-                    for batch_indices in order.split(self.batch_size)
-                )
-            else:
-                batches = train_loader
-
-            for bx, by in batches:
-                if device.type != "cuda":
-                    bx = bx.to(device)
-                    by = by.to(device)
-                optimizer.zero_grad()
+            order = torch.randperm(len(y_tr_t), generator=shuffle_generator, device=device)
+            for batch_indices in order.split(self.batch_size):
+                bx = X_tr_t[batch_indices]
+                by = y_tr_t[batch_indices]
+                optimizer.zero_grad(set_to_none=True)
                 logits = self.model_(bx)
                 loss = criterion(logits, by)
                 loss.backward()
@@ -318,6 +296,8 @@ class BeanMLPClassifier(BaseClassifier):
         device = torch.device(self.device_str)
         self.model_.eval()
         X_arr = np.asarray(X, dtype=np.float32)
+        if len(X_arr) == 0:
+            return np.empty((0, self.num_classes), dtype=np.float64)
         probas_list: List[np.ndarray] = []
         with torch.no_grad():
             for start in range(0, len(X_arr), 1024):
@@ -361,21 +341,21 @@ class BeanMLPClassifier(BaseClassifier):
                 "val_fraction": self.val_fraction,
                 "random_state": self.random_state,
             },
-            "classes_": self.classes_.tolist() if self.classes_ is not None else None,
+            "classes_": [int(c) for c in self.classes_.tolist()] if self.classes_ is not None else None,
             "state_dict": self.model_.state_dict() if self.model_ is not None else None,
-            "history_": self.history_,
-            "best_epoch_": self.best_epoch_,
-            "best_val_loss_": self.best_val_loss_,
-            "best_val_macro_f1_": self.best_val_macro_f1_,
+            "history_": {k: [float(x) for x in v] for k, v in self.history_.items()},
+            "best_epoch_": int(self.best_epoch_),
+            "best_val_loss_": float(self.best_val_loss_),
+            "best_val_macro_f1_": float(self.best_val_macro_f1_),
         }
         torch.save(payload, p)
         return p
 
     @classmethod
     def load(cls, path: Union[str, Path], device: Optional[str] = None) -> "BeanMLPClassifier":
-        """Load MLP checkpoint from disk."""
+        """Load MLP checkpoint safely from disk (weights_only=True)."""
         target_dev = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        payload = torch.load(path, map_location=torch.device(target_dev), weights_only=False)
+        payload = torch.load(path, map_location=torch.device(target_dev), weights_only=True)
         obj = cls(**payload["init_params"], device=target_dev)
         obj.classes_ = (
             np.array(payload["classes_"], dtype=np.int64)

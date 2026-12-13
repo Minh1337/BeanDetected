@@ -17,8 +17,8 @@
 | **Giai đoạn 6** | Tự cài đặt thuật toán Decision Tree | `src/algorithms/decision_tree.py` (CART: Node/Leaf, Gini, Entropy, Information Gain, vector hóa ngưỡng, MDI Feature Importance, export cây) | ✅ Hoàn thành |
 | **Giai đoạn 7** | Tự cài đặt thuật toán Random Forest | `src/algorithms/random_forest.py` trên Decision Tree tự cài đặt (Bootstrap, Bagging, Random Feature Selection, OOB Evaluation, đa luồng) | ✅ Hoàn thành |
 | **Giai đoạn 8** | Xây dựng mô hình Deep Learning – MLP | `src/algorithms/mlp.py` bằng PyTorch CUDA (MLP-1..4, ReLU/Tanh/LeakyReLU, Dropout, Adam/SGD/AdamW, Early Stopping, LR Scheduler, Checkpoint) | ✅ Hoàn thành |
-| **Giai đoạn 9** | Kiểm thử và đối chiếu thuật toán | 15/15 Unit Tests (Pytest) vượt qua; đối chiếu 4 thuật toán với Scikit-learn đạt trùng khớp 97.78%–100.00% | ✅ Hoàn thành |
-| **Giai đoạn 10** | Thực nghiệm và tối ưu tham số | Chạy 168 cấu hình Stratified 5-Fold CV, lưu toàn bộ CSV/JSON, đánh giá Baseline vs Tuned trên tập Test độc lập (`N=2.709`) | ✅ Hoàn thành |
+| **Giai đoạn 9** | Kiểm thử và đối chiếu thuật toán | 16/16 Unit Tests (Pytest) vượt qua; đối chiếu 4 thuật toán với Scikit-learn đạt trùng khớp 97.78%–100.00% | ✅ Hoàn thành |
+| **Giai đoạn 10** | Thực nghiệm và tối ưu tham số | Chạy 150 cấu hình duy nhất Stratified 5-Fold CV (kiểm soát hội tụ SVM, RF đúng tập con đặc trưng), đánh giá Baseline vs Tuned trên tập Test (`N=2.709`) | ✅ Hoàn thành |
 | **Giai đoạn 11** | So sánh, đánh giá và trực quan hóa | Tổng hợp đầy đủ các bảng CSV/JSON, Learning Curves, ROC-AUC OvR và xuất 25 biểu đồ PNG 300 DPI | ✅ Hoàn thành |
 | **Giai đoạn 12** | Xây dựng giao diện ứng dụng Streamlit & OpenCV | Ứng dụng tiếng Việt `app/app.py` (6 phân hệ, dự đoán 1 mẫu/CSV/so sánh 5 mô hình, trích xuất 16 đặc trưng OpenCV kèm cảnh báo miền dữ liệu) | ✅ Hoàn thành |
 | **Giai đoạn 13** | Hoàn thiện Notebooks, báo cáo khoa học & tài liệu bảo vệ | 8 Jupyter Notebooks thực thi có đầu ra, Báo cáo Word 6 chương (`reports/`), `docs/ALGORITHM_PRINCIPLES.md`, `docs/DEFENSE_QA.md` | ✅ Hoàn thành |
