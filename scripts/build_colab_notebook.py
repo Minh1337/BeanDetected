@@ -72,11 +72,10 @@ from pathlib import Path
 
 IN_COLAB = "google.colab" in sys.modules
 if IN_COLAB:
-    for pkg in ("ucimlrepo", "openpyxl"):
-        try:
-            __import__(pkg)
-        except ImportError:
-            subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", pkg])
+    try:
+        __import__("openpyxl")
+    except ImportError:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "openpyxl"])
 
 import cv2, joblib, numpy as np, pandas as pd, seaborn as sns, torch
 import matplotlib.pyplot as plt
@@ -112,19 +111,31 @@ FEATURES = [
     "ShapeFactor1", "ShapeFactor2", "ShapeFactor3", "ShapeFactor4",
 ]
 
+def _normalize_bean_columns(df: pd.DataFrame) -> pd.DataFrame:
+    canon = {c.lower(): c for c in FEATURES + ["Class"]}
+    canon["aspectratio"] = "AspectRation"  # ucimlrepo đổi tên AspectRation -> AspectRatio, roundness -> Roundness
+    df = df.rename(columns=lambda c: canon.get(str(c).strip().lower(), str(c).strip()))
+    missing = [c for c in FEATURES + ["Class"] if c not in df.columns]
+    if missing:
+        raise KeyError(f"Thiếu cột dữ liệu: {missing}. Các cột hiện có: {list(df.columns)}")
+    return df[FEATURES + ["Class"]]
+
 def load_uci_dry_bean() -> pd.DataFrame:
-    for p in (Path("/content/Dry_Bean_Dataset.csv"), Path("data/raw/Dry_Bean_Dataset.csv"), Path("../data/raw/Dry_Bean_Dataset.csv")):
+    for p in (Path("data/raw/Dry_Bean_Dataset.csv"), Path("../data/raw/Dry_Bean_Dataset.csv"), Path("/content/Dry_Bean_Dataset.csv")):
         if p.exists():
-            return pd.read_csv(p)
+            return _normalize_bean_columns(pd.read_csv(p))
+    # Ưu tiên tải trực tiếp gói ZIP Excel gốc của UCI (đủ độ chính xác float64 & đúng tên cột gốc)
     try:
-        from ucimlrepo import fetch_ucirepo
-        ds = fetch_ucirepo(id=602)
-        df = pd.concat([ds.data.features, ds.data.targets], axis=1)
-    except Exception:
         url = "https://archive.ics.uci.edu/static/public/602/dry+bean+dataset.zip"
         with zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(url, timeout=60).read())) as zf:
             xlsx = [n for n in zf.namelist() if n.lower().endswith(".xlsx")][0]
             df = pd.read_excel(zf.open(xlsx))
+    except Exception:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "ucimlrepo"])
+        from ucimlrepo import fetch_ucirepo
+        ds = fetch_ucirepo(id=602)
+        df = pd.concat([ds.data.features, ds.data.targets], axis=1)
+    df = _normalize_bean_columns(df)
     df.to_csv("Dry_Bean_Dataset.csv", index=False)
     return df
 
@@ -215,9 +226,8 @@ class CustomKNN:
             d_k, y_k = D[rows, idx], self.y_train_[idx]
             for i in range(len(Xb)):
                 if self.weights == "distance":
-                    w = np.where(d_k[i] <= 1e-12, 1.0, 1.0 / np.maximum(d_k[i], 1e-12)) if np.any(d_k[i] <= 1e-12) else 1.0 / d_k[i]
-                    if np.any(d_k[i] <= 1e-12):
-                        w = (d_k[i] <= 1e-12).astype(float)
+                    zero = d_k[i] <= 1e-12
+                    w = zero.astype(float) if np.any(zero) else 1.0 / d_k[i]
                 else:
                     w = np.ones(self.k)
                 scores = np.bincount(y_k[i], weights=w, minlength=self.n_classes_)
@@ -502,7 +512,7 @@ class BeanMLP:
 
         for ep in range(1, self.epochs + 1):
             self.net_.train()
-            perm = torch.tensor(rng.permutation(len(Xtr)), device=DEVICE)
+            perm = torch.tensor(rng.permutation(len(Xtr)), dtype=torch.long, device=DEVICE)
             tr_loss = 0.0
             for s in range(0, len(Xtr), self.batch_size):
                 bi = perm[s:s + self.batch_size]
