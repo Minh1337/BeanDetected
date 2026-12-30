@@ -1,4 +1,4 @@
-"""Programmatically build all 8 research Jupyter Notebooks in notebooks/."""
+"""Programmatically build all 7 modular research Jupyter Notebooks in notebooks/ (4 models: KNN, SVM, Random Forest, MLP)."""
 
 from pathlib import Path
 from typing import List, Tuple
@@ -15,6 +15,7 @@ def make_notebook(cells: List[Tuple[str, str]]) -> nbf.NotebookNode:
         "language": "python",
         "name": "python3",
     }
+    nb.metadata["colab"] = {"provenance": []}
     for ctype, source in cells:
         if ctype == "md":
             nb.cells.append(nbf.v4.new_markdown_cell(source.strip()))
@@ -24,8 +25,17 @@ def make_notebook(cells: List[Tuple[str, str]]) -> nbf.NotebookNode:
 
 
 COMMON_SETUP = """
+import os
+import subprocess
 import sys
 from pathlib import Path
+
+if "google.colab" in sys.modules:
+    repo_dir = Path("/content/BeanDetected")
+    if not repo_dir.exists():
+        subprocess.check_call(["git", "clone", "-q", "https://github.com/Minh1337/BeanDetected.git", str(repo_dir)])
+    os.chdir(repo_dir)
+
 PROJECT_ROOT = Path.cwd().parent if Path.cwd().name == 'notebooks' else Path.cwd()
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -72,26 +82,20 @@ def build_all_notebooks() -> List[Path]:
             ("code", COMMON_SETUP + "\nsvm_cv = pd.read_csv(resolve_path(cfg['paths']['experiments_dir']) / 'svm_cv_results.csv')\nfinal_res = load_json(resolve_path(cfg['paths']['metrics_dir']) / 'final_experiment_results.json')\nprint('Tổng số cấu hình SVM đã thử nghiệm:', len(svm_cv))\nprint('Top 10 cấu hình SVM theo 5-Fold CV Macro-F1:')\ndisplay(svm_cv.sort_values('cv_macro_f1_mean', ascending=False).head(10))"),
             ("code", "print('Bộ tham số SVM tốt nhất:', final_res['best_hyperparameters']['SVM'])\nsm = final_res['tuned_test_results']['SVM']\nprint(f\"Test Accuracy: {sm['accuracy']*100:.2f}% | Macro-F1: {sm['macro_f1']*100:.2f}% | ROC-AUC: {sm['roc_auc_ovr_macro']:.4f}\")\nprint('Chẩn đoán nội bộ SMO:', final_res['extra_diagnostics']['SVM'])\ndisplay(Image(filename=str(resolve_path(cfg['paths']['figures_dir']) / '09_svm_hyperparams_effect.png'), width=950))"),
         ],
-        "05_decision_tree.ipynb": [
-            ("md", "# 05. Thực nghiệm thuật toán Decision Tree (CART – Tự cài đặt từ đầu)\n\nPhân tích ảnh hưởng của độ sâu cây (`max_depth`), so sánh Gini vs Entropy, hiện tượng Overfitting, kiểm chứng bất biến chuẩn hóa, trực quan hóa cây và Feature Importance."),
-            ("code", COMMON_SETUP + "\ndt_cv = pd.read_csv(resolve_path(cfg['paths']['experiments_dir']) / 'decision_tree_cv_results.csv')\nfinal_res = load_json(resolve_path(cfg['paths']['metrics_dir']) / 'final_experiment_results.json')\nprint('Top 10 cấu hình Decision Tree:')\ndisplay(dt_cv.sort_values('cv_macro_f1_mean', ascending=False).head(10))"),
-            ("code", "print('Kiểm chứng bất biến chuẩn hóa (Raw vs Scaled):')\ndisplay(dt_cv[dt_cv['experiment_group']=='scaling_invariance_check'])\nprint('\\nCấu trúc top-3 tầng của Cây Quyết Định tốt nhất:')\nprint(final_res['extra_diagnostics']['Decision Tree']['tree_text_preview'])"),
-            ("code", "fig_dir = resolve_path(cfg['paths']['figures_dir'])\ndisplay(Image(filename=str(fig_dir / '10_decision_tree_depth_effect.png'), width=900))\ndisplay(Image(filename=str(fig_dir / '10b_decision_tree_structure.png'), width=950))"),
-        ],
-        "06_random_forest.ipynb": [
-            ("md", "# 06. Thực nghiệm thuật toán Random Forest (Tự cài đặt trên nền Decision Tree)\n\nPhân tích ảnh hưởng của số lượng cây (`n_estimators`), `max_depth`, `max_features`, đánh giá Out-of-Bag (OOB), Feature Importance và sự đánh đổi giữa độ chính xác với chi phí tính toán."),
+        "05_random_forest.ipynb": [
+            ("md", "# 05. Thực nghiệm thuật toán Random Forest (Tự cài đặt với bộ học cơ sở CART)\n\nPhân tích ảnh hưởng của số lượng cây (`n_estimators`), `max_depth`, `max_features`, đánh giá Out-of-Bag (OOB), Feature Importance (MDI) và sự đánh đổi giữa độ chính xác với chi phí tính toán."),
             ("code", COMMON_SETUP + "\nrf_cv = pd.read_csv(resolve_path(cfg['paths']['experiments_dir']) / 'random_forest_cv_results.csv')\nfinal_res = load_json(resolve_path(cfg['paths']['metrics_dir']) / 'final_experiment_results.json')\nprint('Top 10 cấu hình Random Forest:')\ndisplay(rf_cv.sort_values('cv_macro_f1_mean', ascending=False).head(10))"),
             ("code", "rm = final_res['tuned_test_results']['Random Forest']\nprint('Best Random Forest params:', final_res['best_hyperparameters']['Random Forest'])\nprint(f\"Test Accuracy: {rm['accuracy']*100:.2f}% | Macro-F1: {rm['macro_f1']*100:.2f}% | OOB Acc: {final_res['extra_diagnostics']['Random Forest']['oob_score']*100:.2f}%\")\nfig_dir = resolve_path(cfg['paths']['figures_dir'])\ndisplay(Image(filename=str(fig_dir / '11_random_forest_estimators_effect.png'), width=900))\ndisplay(Image(filename=str(fig_dir / '14_feature_importance.png'), width=900))"),
         ],
-        "07_mlp.ipynb": [
-            ("md", "# 07. Thực nghiệm mô hình Deep Learning – Multi-Layer Perceptron (PyTorch)\n\nThử nghiệm 4 kiến trúc (`MLP-1` đến `MLP-4`), learning rate, batch size, optimizer (`Adam`, `SGD`, `AdamW`), hàm kích hoạt (`ReLU`, `Tanh`, `LeakyReLU`), Dropout, Early Stopping và Model Checkpoint. Mô hình tự chọn CUDA nếu khả dụng, nếu không sẽ chạy trên CPU. Trong mỗi fold, MLP lấy một phần validation phân tầng từ dữ liệu train để Early Stopping; fold bên ngoài chỉ dùng chấm điểm CV."),
+        "06_mlp.ipynb": [
+            ("md", "# 06. Thực nghiệm mô hình Deep Learning – Multi-Layer Perceptron (PyTorch)\n\nThử nghiệm 4 kiến trúc (`MLP-1` đến `MLP-4`), learning rate, batch size, optimizer (`Adam`, `SGD`, `AdamW`), hàm kích hoạt (`ReLU`, `Tanh`, `LeakyReLU`), Dropout, Early Stopping và Model Checkpoint. Mô hình tự chọn CUDA nếu khả dụng (hỗ trợ T4 GPU trên Google Colab), nếu không sẽ chạy trên CPU."),
             ("code", COMMON_SETUP + "\nmlp_cv = pd.read_csv(resolve_path(cfg['paths']['experiments_dir']) / 'mlp_cv_results.csv')\nfinal_res = load_json(resolve_path(cfg['paths']['metrics_dir']) / 'final_experiment_results.json')\nprint('Top 10 cấu hình MLP theo 5-Fold CV Macro-F1:')\ndisplay(mlp_cv.sort_values('cv_macro_f1_mean', ascending=False).head(10))"),
             ("code", "mm = final_res['tuned_test_results']['MLP']\ndm = final_res['extra_diagnostics']['MLP']\nprint('Best MLP params:', final_res['best_hyperparameters']['MLP'])\nprint(f\"Device: {dm['device']} | Params: {dm['n_parameters']:,} | Best Epoch: {dm['best_epoch']}/{dm['total_epochs_ran']}\")\nprint(f\"Test Accuracy: {mm['accuracy']*100:.2f}% | Macro-F1: {mm['macro_f1']*100:.2f}% | ROC-AUC: {mm['roc_auc_ovr_macro']:.4f}\")\nfig_dir = resolve_path(cfg['paths']['figures_dir'])\nfor fn in ['12_mlp_loss_curves.png', '13_mlp_accuracy_curves.png', '13b_mlp_hyperparams_ablation.png']:\n    display(Image(filename=str(fig_dir / fn), width=880))"),
         ],
-        "08_model_comparison.ipynb": [
-            ("md", "# 08. Tổng hợp So sánh Hiệu suất 5 Mô hình và Phân tích Sai số\n\nSo sánh toàn diện 5 thuật toán trên tập Test độc lập (`N = 2.709`): bảng tổng hợp, trước vs sau tối ưu, đối chiếu Scikit-learn, hiệu suất từng giống đậu, ma trận nhầm lẫn, ROC-AUC đa lớp và Learning Curve."),
-            ("code", COMMON_SETUP + "\ntab_dir = resolve_path(cfg['paths']['tables_dir'])\nprint('=== BẢNG TỔNG HỢP HIỆU SUẤT 5 MÔ HÌNH ===')\ndisplay(pd.read_csv(tab_dir / 'model_comparison_summary.csv'))\nprint('=== SO SÁNH TRƯỚC VÀ SAU TỐI ƯU ===')\ndisplay(pd.read_csv(tab_dir / 'before_after_tuning.csv'))\nprint('=== ĐỐI CHIẾU THUẬT TOÁN TỰ CÀI ĐẶT VỚI SCIKIT-LEARN ===')\ndisplay(pd.read_csv(tab_dir / 'sklearn_verification.csv'))"),
-            ("code", "pc_df = pd.read_csv(tab_dir / 'per_class_performance.csv')\npiv = pc_df.pivot(index='Giống đậu', columns='Thuật toán', values='F1-Score')[['KNN','SVM','Decision Tree','Random Forest','MLP']]\nprint('=== F1-SCORE THEO TỪNG GIỐNG ĐẬU ===')\ndisplay((piv * 100).round(2))"),
+        "07_model_comparison.ipynb": [
+            ("md", "# 07. Tổng hợp So sánh Hiệu suất 4 Mô hình và Phân tích Sai số\n\nSo sánh toàn diện 4 thuật toán (`KNN`, `SVM`, `Random Forest`, `MLP`) trên tập Test độc lập (`N = 2.709`): bảng tổng hợp, trước vs sau tối ưu, đối chiếu Scikit-learn, hiệu suất từng giống đậu, ma trận nhầm lẫn, ROC-AUC đa lớp và Learning Curve."),
+            ("code", COMMON_SETUP + "\ntab_dir = resolve_path(cfg['paths']['tables_dir'])\nprint('=== BẢNG TỔNG HỢP HIỆU SUẤT 4 MÔ HÌNH ===')\ndisplay(pd.read_csv(tab_dir / 'model_comparison_summary.csv'))\nprint('=== SO SÁNH TRƯỚC VÀ SAU TỐI ƯU ===')\ndisplay(pd.read_csv(tab_dir / 'before_after_tuning.csv'))\nprint('=== ĐỐI CHIẾU 3 THUẬT TOÁN TỰ CÀI ĐẶT VỚI SCIKIT-LEARN ===')\ndisplay(pd.read_csv(tab_dir / 'sklearn_verification.csv'))"),
+            ("code", "pc_df = pd.read_csv(tab_dir / 'per_class_performance.csv')\npiv = pc_df.pivot(index='Giống đậu', columns='Thuật toán', values='F1-Score')[['KNN','SVM','Random Forest','MLP']]\nprint('=== F1-SCORE THEO TỪNG GIỐNG ĐẬU ===')\ndisplay((piv * 100).round(2))"),
             ("code", "fig_dir = resolve_path(cfg['paths']['figures_dir'])\nfor fn in ['01_model_accuracy_comparison.png', '02_model_metrics_comparison.png', '04_confusion_matrices_normalized.png', '05_roc_curves_ovr.png', '15_learning_curves.png', '16_per_class_f1_scores.png']:\n    print('Biểu đồ:', fn)\n    display(Image(filename=str(fig_dir / fn), width=920))"),
         ],
     }

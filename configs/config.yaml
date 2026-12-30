@@ -71,18 +71,6 @@ svm:
     max_iter: 6000
     tol: 0.001
 
-decision_tree:
-  baseline:
-    criterion: "gini"
-    max_depth: null
-    min_samples_split: 2
-    min_samples_leaf: 1
-  tuning:
-    criteria: ["gini", "entropy"]
-    max_depths: [3, 5, 10, 15, 20, null]
-    min_samples_splits: [2, 5, 10, 20]
-    min_samples_leaves: [1, 2, 5, 10]
-
 random_forest:
   baseline:
     n_estimators: 50

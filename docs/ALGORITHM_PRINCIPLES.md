@@ -1,7 +1,7 @@
 # TÀI LIỆU GIẢI THÍCH NGUYÊN LÝ CÁC THUẬT TOÁN TRONG DỰ ÁN
 
 **Đề tài:** Phân loại các giống đậu bằng đặc trưng hình ảnh (Dry Bean Classification)  
-**Phạm vi:** 4 thuật toán Machine Learning tự cài đặt từ đầu (`KNN`, `SVM`, `Decision Tree`, `Random Forest`) và 1 mô hình Deep Learning (`MLP`).
+**Phạm vi:** 4 mô hình phân loại gồm **3 thuật toán Machine Learning tự cài đặt từ đầu** (`KNN`, `SVM`, `Random Forest` xây dựng trên bộ học cơ sở CART tự cài đặt) và **1 mô hình Deep Learning (`MLP`)**.
 
 ---
 
@@ -64,13 +64,10 @@ Với 7 giống đậu, huấn luyện 7 bộ phân loại nhị phân (lớp $c
 
 ---
 
-## 3. Decision Tree (CART) – Tự cài đặt từ đầu bằng NumPy
+## 3. Random Forest – Tự cài đặt từ đầu bằng NumPy (với bộ học cơ sở CART)
 
-### 3.1. Nguyên lý hoạt động
-Cây quyết định CART (Classification and Regression Trees) phân hoạch đệ quy không gian đặc trưng bằng các phép chia nhị phân song song với trục tọa độ ($x_j \le \theta$) nhằm tối đa hóa độ thuần nhất lớp tại các nút con.
-
-### 3.2. Độ đo bất thuần khiết và Information Gain
-Tại một nút chứa $n$ mẫu với tỷ lệ lớp $p_c = \frac{n_c}{n}$ ($c = 1,\dots,C$):
+### 3.1. Bộ học cơ sở CART nội bộ (Gini / Entropy & Tìm ngưỡng vector hóa)
+Mỗi cây thành viên bên trong Random Forest sử dụng thuật toán phân hoạch nhị phân CART ($x_j \le \theta$) nhằm tối đa hóa độ giảm bất thuần khiết tại các nút con:
 - **Gini Impurity:**
   $$\mathrm{Gini}(D) = 1 - \sum_{c=1}^{C} p_c^2$$
 - **Shannon Entropy:**
@@ -78,36 +75,23 @@ Tại một nút chứa $n$ mẫu với tỷ lệ lớp $p_c = \frac{n_c}{n}$ ($
 - **Information Gain / Impurity Reduction** khi chia nút $D$ thành $D_L$ ($x_j \le \theta$) và $D_R$ ($x_j > \theta$):
   $$\Delta I(D, j, \theta) = I(D) - \left(\frac{|D_L|}{|D|} I(D_L) + \frac{|D_R|}{|D|} I(D_R)\right)$$
 
-### 3.3. Tìm ngưỡng tối ưu vector hóa & Điều kiện dừng
-Với mỗi đặc trưng $j$, giá trị được sắp xếp tăng dần; ma trận đếm lớp tích lũy được tính bằng `np.cumsum` trên mã hóa one-hot, từ đó tính đồng thời $\Delta I$ cho mọi điểm trung điểm hợp lệ giữa hai giá trị liên tiếp khác nhau trong $O(n \log n)$.
-Các điều kiện dừng đệ quy:
-- Nút đã thuần nhất ($I(D) = 0$).
-- Đạt độ sâu tối đa `max_depth`.
-- Số mẫu tại nút nhỏ hơn `min_samples_split` hoặc nhỏ hơn $2 \times \text{min\_samples\_leaf}$.
-- Mức giảm bất thuần khiết tốt nhất $\le \text{min\_impurity\_decrease}$.
+Với mỗi đặc trưng $j$, giá trị được sắp xếp tăng dần; ma trận đếm lớp tích lũy được tính bằng `np.cumsum` trên mã hóa one-hot, từ đó tính đồng thời $\Delta I$ cho mọi trung điểm hợp lệ trong $O(n \log n)$. Vì phép so sánh $x_j \le \theta$ chỉ phụ thuộc vào **thứ tự xếp hạng đơn điệu**, phép chuẩn hóa tuyến tính `StandardScaler` không làm thay đổi kết quả phân chia của Random Forest.
 
-### 3.4. Feature Importance (MDI) & Tính bất biến với chuẩn hóa
-Tầm quan trọng của đặc trưng $j$ được tính bằng tổng mức giảm bất thuần khiết có trọng số số mẫu tại mọi nút chia sử dụng đặc trưng $j$, sau đó chuẩn hóa tổng bằng 1:
-$$\mathrm{FI}(j) = \frac{\sum_{t: \text{feat}(t)=j} \frac{n_t}{N} \Delta I_t}{\sum_{k=1}^{d} \sum_{t: \text{feat}(t)=k} \frac{n_t}{N} \Delta I_t}$$
-Vì phép so sánh $x_j \le \theta$ chỉ phụ thuộc vào **thứ tự xếp hạng đơn điệu** của giá trị đặc trưng, phép biến đổi tuyến tính dương như `StandardScaler` ($x'_j = (x_j - \mu_j)/\sigma_j$, $\sigma_j > 0$) không làm thay đổi thứ tự dữ liệu hay kết quả phân chia của Decision Tree và Random Forest.
-
----
-
-## 4. Random Forest – Tự cài đặt trên nền Decision Tree
-
-### 4.1. Nguyên lý Bagging & Random Feature Selection
-Cây quyết định đơn lẻ có phương sai cao (dễ overfitting khi phát triển sâu). Random Forest (Breiman, 2001) kết hợp $B$ cây quyết định độc lập thông qua hai cơ chế ngẫu nhiên hóa:
+### 3.2. Nguyên lý Bagging & Random Feature Selection
+Cây quyết định đơn lẻ có phương sai cao (dễ overfitting khi phát triển sâu). Random Forest (Breiman, 2001) kết hợp $B$ cây CART độc lập thông qua hai cơ chế ngẫu nhiên hóa:
 1. **Bootstrap Sampling (Bagging):** Mỗi cây $b \in \{1,\dots,B\}$ huấn luyện trên một tập mẫu kích thước $N$ được rút có hoàn lại từ tập Train. Theo lý thuyết xác suất, mỗi cây bỏ lại khoảng $(1 - 1/N)^N \approx e^{-1} \approx 36.8\%$ mẫu **Out-of-Bag (OOB)**.
-2. **Random Feature Selection:** Tại mỗi nút phân chia, thay vì duyệt toàn bộ $d=16$ đặc trưng, cây chỉ xét một tập con ngẫu nhiên kích thước $m < d$ (khảo sát `sqrt` $\Rightarrow m=4$, $m=6$, $m=8$, đối chiếu với Bagging thuần `all` $\Rightarrow m=16$). Cơ chế này làm giảm mạnh tương quan $\rho$ giữa các cây, giúp phương sai trung bình giảm từ $\sigma^2$ xuống $\rho\sigma^2 + \frac{1-\rho}{B}\sigma^2$ và đảm bảo các đặc trưng đa cộng tuyến đều được phân bổ tầm quan trọng công bằng.
+2. **Random Feature Selection:** Tại mỗi nút phân chia, thay vì duyệt toàn bộ $d=16$ đặc trưng, cây chỉ xét một tập con ngẫu nhiên kích thước $m < d$ (khảo sát `sqrt` $\Rightarrow m=4$, $m=6$, $m=8$, đối chiếu với Bagging thuần `all` $\Rightarrow m=16$). Cơ chế này làm giảm mạnh tương quan $\rho$ giữa các cây, giúp phương sai trung bình giảm từ $\sigma^2$ xuống $\rho\sigma^2 + \frac{1-\rho}{B}\sigma^2$ và đảm bảo các đặc trưng đa cộng tuyến đều được phân bổ tầm quan trọng (MDI) công bằng.
 
-### 4.2. Tổng hợp dự đoán & Đánh giá Out-of-Bag (OOB)
+### 3.3. Tổng hợp dự đoán, OOB & Feature Importance (MDI)
 - **Tổng hợp xác suất (Soft Voting):** $\hat{P}(y=c \mid x) = \frac{1}{B} \sum_{b=1}^{B} P_b(y=c \mid x)$.
 - **Biểu quyết đa số (Hard Majority Voting):** Đếm số cây bỏ phiếu cho từng lớp (phá hòa bằng xác suất trung bình).
 - **OOB Evaluation:** Với mỗi mẫu $x_i$, chỉ dùng các cây mà $x_i$ nằm trong tập OOB của cây đó để dự đoán. Điểm OOB đóng vai trò ước lượng không thiên lệch cho sai số tổng quát hóa mà không cần tập validation riêng.
+- **Feature Importance (MDI):** Trung bình chuẩn hóa mức giảm bất thuần khiết có trọng số số mẫu trên toàn bộ $B$ cây (kèm độ lệch chuẩn giữa các cây):
+  $$\mathrm{FI}(j) = \frac{\sum_{t: \text{feat}(t)=j} \frac{n_t}{N} \Delta I_t}{\sum_{k=1}^{d} \sum_{t: \text{feat}(t)=k} \frac{n_t}{N} \Delta I_t}$$
 
 ---
 
-## 5. Multi-Layer Perceptron (MLP) – Deep Learning với PyTorch
+## 4. Multi-Layer Perceptron (MLP) – Deep Learning với PyTorch
 
 ### 5.1. Kiến trúc mạng & Lan truyền tiến (Forward Propagation)
 MLP là mạng nơ-ron truyền thẳng nhiều tầng kết nối đầy đủ (Fully Connected). Với đầu vào $a^{(0)} = x \in \mathbb{R}^{16}$, tầng ẩn thứ $l$:
@@ -135,7 +119,7 @@ Dự án thực nghiệm 3 bộ tối ưu:
 
 ---
 
-## 6. Bảng tổng hợp độ phức tạp tính toán lý thuyết
+## 5. Bảng tổng hợp độ phức tạp tính toán lý thuyết
 
 Với $N$: số mẫu huấn luyện, $M$: số mẫu kiểm tra, $d$: số đặc trưng ($d=16$), $C$: số lớp ($C=7$), $B$: số cây, $D$: độ sâu cây, $S$: số Support Vectors trung bình, $E$: số epoch, $P$: số tham số mạng MLP:
 
@@ -143,6 +127,5 @@ Với $N$: số mẫu huấn luyện, $M$: số mẫu kiểm tra, $d$: số đ�
 |---|---|---|---|---|---|
 | **KNN** | $O(N d)$ | $O(M N d)$ | $O(N d)$ (lớn) | Trung bình (dựa láng giềng) | **Bắt buộc** |
 | **SVM (SMO OvR)** | $O(C \cdot N^2 d)$ (xấp xỉ thực tế $O(C \cdot I_{\text{SMO}} N d)$) | $O(C \cdot M S d)$ | $O(C \cdot S d)$ | Thấp (kernel phi tuyến) | **Bắt buộc** |
-| **Decision Tree** | $O(d \cdot N \log N \cdot D)$ | $O(M \cdot D)$ (rất nhanh) | $O(\text{số nút})$ (rất nhỏ) | **Rất cao** (luật if-else) | Không cần |
 | **Random Forest** | $O(B \cdot m \cdot N \log N \cdot D)$ | $O(M \cdot B \cdot D)$ | $O(B \cdot \text{số nút})$ | Trung bình (Feature Importance) | Không cần |
 | **MLP (PyTorch)** | $O(E \cdot N \cdot P)$ (tăng tốc GPU) | $O(M \cdot P)$ (rất nhanh) | $O(P)$ (nhỏ gọn) | Thấp (hộp đen) | **Bắt buộc** |

@@ -8,7 +8,7 @@
 
 ### Câu 1: Tại sao đề tài ghi "bằng đặc trưng hình ảnh" nhưng lại dùng dữ liệu bảng 16 cột thay vì huấn luyện CNN trên ảnh thô?
 **Trả lời:**  
-Bộ dữ liệu chính thức **Dry Bean Dataset – UCI (Koklu & Ozkan, 2020)** là bộ dữ liệu dạng bảng gồm 13.611 mẫu, trong đó 16 đặc trưng hình học (12 đặc trưng kích thước/hình học và 4 hệ số hình dạng `ShapeFactor1–4`) đã được trích xuất sẵn từ ảnh chụp độ phân giải cao của 7 giống đậu bằng hệ thống thị giác máy tính. Do đầu vào là 16 đặc trưng số dạng bảng chứ không phải tensor ảnh 2D, các thuật toán phân loại trên dữ liệu bảng như KNN, SVM, Decision Tree, Random Forest và mạng nơ-ron MLP là lựa chọn phù hợp nhất về mặt khoa học. Ngoài ra, dự án có xây dựng thêm module mở rộng dùng OpenCV để phân đoạn hạt đậu từ ảnh và trích xuất lại đúng 16 đặc trưng này.
+Bộ dữ liệu chính thức **Dry Bean Dataset – UCI (Koklu & Ozkan, 2020)** là bộ dữ liệu dạng bảng gồm 13.611 mẫu, trong đó 16 đặc trưng hình học (12 đặc trưng kích thước/hình học và 4 hệ số hình dạng `ShapeFactor1–4`) đã được trích xuất sẵn từ ảnh chụp độ phân giải cao của 7 giống đậu bằng hệ thống thị giác máy tính. Do đầu vào là 16 đặc trưng số dạng bảng chứ không phải tensor ảnh 2D, 4 mô hình phân loại trên dữ liệu bảng gồm **KNN, SVM, Random Forest và mạng nơ-ron MLP** là lựa chọn phù hợp nhất về mặt khoa học. Ngoài ra, dự án có xây dựng thêm module mở rộng dùng OpenCV để phân đoạn hạt đậu từ ảnh và trích xuất lại đúng 16 đặc trưng này.
 
 ### Câu 2: Trong quá trình kiểm tra dữ liệu thực tế, nhóm có phát hiện điều gì bất thường mà mô tả UCI không nhắc rõ không?
 **Trả lời:**  
@@ -17,10 +17,10 @@ Có 3 phát hiện thực nghiệm quan trọng khi kiểm định trực tiếp
 2. **Mất cân bằng lớp:** Giống `DERMASON` chiếm `26,05%` (`3.546` mẫu) trong khi `BOMBAY` chỉ chiếm `3,84%` (`522` mẫu) – tỷ lệ lệch `6,79:1`. Do đó nhóm dùng **Stratified Split**, **Stratified 5-Fold CV** và lấy **Macro-F1** làm tiêu chí chọn mô hình thay vì chỉ nhìn Accuracy.
 3. **Kiểm chứng công thức đặc trưng:** Khi đối chiếu số học trực tiếp 16 cột, nhóm xác minh 9 công thức khớp tới sai số máy (`~1e-16` đến `1e-13`) và phát hiện **`ShapeFactor2 = Area / MajorAxisLength³`** (sai số `1.006e-16`), không phải `l / A` như một số tài liệu thứ cấp nhầm lẫn.
 
-### Câu 3: Tại sao phải chuẩn hóa dữ liệu cho KNN, SVM, MLP nhưng lại không cần cho Decision Tree và Random Forest?
+### Câu 3: Tại sao phải chuẩn hóa dữ liệu cho KNN, SVM, MLP nhưng lại không cần cho Random Forest?
 **Trả lời:**  
 - **KNN** dựa trên khoảng cách $L_2$/$L_1$, **SVM** dựa trên tích vô hướng và khoảng cách bình phương trong kernel RBF/Poly, còn **MLP** tối ưu hàm mất mát bằng Gradient Descent. Trong dữ liệu gốc, `Area` có độ lớn ~$10^4 - 10^5$ còn `ShapeFactor2` chỉ cỡ $10^{-3}$; không chuẩn hóa sẽ làm một vài đặc trưng lớn lấn át hoàn toàn khoảng cách và khiến mặt loss của MLP bị kéo dẹt, khó hội tụ. Thực nghiệm ablation trên KNN của nhóm chứng minh bỏ chuẩn hóa làm Macro-F1 giảm mạnh (hơn 20 điểm phần trăm).
-- **Decision Tree và Random Forest** tìm điểm cắt theo quan hệ thứ tự $x_j \le \theta$. Phép chuẩn hóa `StandardScaler` là phép biến đổi tuyến tính đồng biến ($\sigma_j > 0$), giữ nguyên hoàn toàn thứ tự xếp hạng các mẫu trên mọi đặc trưng nên kết quả phân chia và hiệu suất cây bất biến (đã kiểm chứng thực nghiệm trong file `decision_tree_cv_results.csv`).
+- **Random Forest** (xây dựng trên các cây CART) tìm điểm cắt theo quan hệ thứ tự $x_j \le \theta$. Phép chuẩn hóa `StandardScaler` là phép biến đổi tuyến tính đồng biến ($\sigma_j > 0$), giữ nguyên hoàn toàn thứ tự xếp hạng các mẫu trên mọi đặc trưng nên kết quả phân chia và hiệu suất cây bất biến.
 
 ### Câu 4: Nhóm đảm bảo chống Data Leakage bằng cách nào?
 **Trả lời:**  
@@ -48,14 +48,14 @@ Nhóm giải bài toán **đối ngẫu (Dual Soft-Margin SVM)** bằng thuật 
 - **Lý do chọn:** Bộ giải QP tổng quát (như `scipy.optimize.minimize` hay `cvxopt`) cần lưu ma trận Gram $N \times N$ (~930 MB RAM cho $N=10.834$) và tốn độ phức tạp $O(N^3)$, không khả thi khi chạy 5-Fold CV hàng chục cấu hình. SMO phân rã bài toán thành các bước giải tích 2 biến $\alpha_i, \alpha_j$ liên tiếp, cập nhật vector gradient bằng 1 phép toán NumPy và chỉ tính từng hàng kernel khi cần kết hợp LRU Cache.
 - Nhờ đó mỗi bộ SVM 7 lớp hội tụ trong ~1–2 giây, đồng thời đạt độ trùng khớp **~98,66%** với `sklearn.svm.SVC` (sai khác nhỏ ~1,3% là do `SVC` mặc định dùng One-vs-One với 21 bộ nhị phân còn cài đặt của nhóm dùng One-vs-Rest 7 bộ theo đúng yêu cầu đề bài).
 
-### Câu 7: Decision Tree tự cài đặt làm thế nào để tìm ngưỡng tốt nhất nhanh trên dữ liệu liên tục?
+### Câu 7: Bộ học cơ sở CART bên trong Random Forest tự cài đặt làm thế nào để tìm ngưỡng tốt nhất nhanh trên dữ liệu liên tục?
 **Trả lời:**  
-Thay vì duyệt vòng lặp Python qua hàng nghìn ngưỡng ứng viên, `CustomDecisionTreeClassifier` sắp xếp từng cột đặc trưng theo thứ tự tăng dần, biểu diễn nhãn dưới dạng ma trận one-hot và dùng `np.cumsum` tính đồng thời phân bố lớp bên trái/bên phải tại mọi điểm cắt hợp lệ giữa hai giá trị liên tiếp khác nhau. Sau đó công thức Gini hoặc Entropy được tính vector hóa trên toàn mảng ứng viên trong một phép tính NumPy. Nhờ đó một cây độ sâu 10 trên ~8.700 mẫu huấn luyện chỉ mất **~0,28 giây** và đạt mức trùng khớp **99,26%** với `sklearn.tree.DecisionTreeClassifier`.
+Thay vì duyệt vòng lặp Python qua hàng nghìn ngưỡng ứng viên, lớp cây CART nội bộ (`CustomDecisionTreeClassifier`) sắp xếp từng cột đặc trưng theo thứ tự tăng dần, biểu diễn nhãn dưới dạng ma trận one-hot và dùng `np.cumsum` tính đồng thời phân bố lớp bên trái/bên phải tại mọi điểm cắt hợp lệ giữa hai giá trị liên tiếp khác nhau. Sau đó công thức Gini hoặc Entropy được tính vector hóa trên toàn mảng ứng viên trong một phép tính NumPy. Nhờ đó toàn bộ rừng 50 cây Random Forest chạy đa luồng rất gọn và đạt mức trùng khớp **97,78%** với `sklearn.ensemble.RandomForestClassifier`.
 
-### Câu 8: Sự khác biệt cốt lõi giữa Decision Tree và Random Forest thể hiện thế nào trong thực nghiệm?
+### Câu 8: Tại sao Random Forest giảm được Overfitting và ổn định khi tăng độ sâu cây?
 **Trả lời:**  
-- **Decision Tree** khi tăng `max_depth` lên `20` hoặc `None` đạt Train Macro-F1 gần 100% nhưng CV Macro-F1 giảm rõ rệt — minh chứng điển hình của **Overfitting** (phương sai cao). Khi giới hạn `max_depth` hoặc tăng `min_samples_leaf`, cây tổng quát hóa tốt hơn nhưng vẫn bị giới hạn bởi biên quyết định hình bậc thang (song song trục tọa độ).
-- **Random Forest** kết hợp Bootstrap Sampling (Bagging) và chọn ngẫu nhiên tập con đặc trưng tại mỗi nút (`max_features ∈ {sqrt=4, 6, 8}`, tối ưu ở `max_features=8`, đối chiếu với Bagging thuần `all=16`) giúp giảm tương quan giữa các cây, làm mượt biên quyết định, đảm bảo cả 16/16 đặc trưng đều có Feature Importance dương và triệt tiêu đáng kể phương sai. Kết quả là Random Forest vượt rõ rệt Decision Tree cả về Accuracy lẫn Macro-F1 và giữ ổn định khi tăng độ sâu cây, đồng thời có đánh giá **OOB Accuracy (`92,49%`)** nhất quán rất sát với 5-Fold CV.
+- Một cây quyết định đơn lẻ có phương sai cao (dễ học thuộc nhiễu khi `max_depth` lớn).
+- **Random Forest** kết hợp **Bootstrap Sampling (Bagging)** và **chọn ngẫu nhiên tập con đặc trưng tại mỗi nút** (`max_features ∈ {sqrt=4, 6, 8}`, tối ưu ở `max_features=8`, đối chiếu với Bagging thuần `all=16`) giúp giảm tương quan giữa các cây, làm mượt biên quyết định, đảm bảo cả 16/16 đặc trưng đều có Feature Importance dương và triệt tiêu đáng kể phương sai. Kết quả là Random Forest đạt **Test Accuracy `91,73%` / Macro-F1 `92,93%`**, giữ ổn định khi tăng độ sâu cây và có đánh giá nội tại **OOB Accuracy (`92,49%`)** nhất quán rất sát với 5-Fold CV.
 
 ### Câu 9: Vì sao dùng Cross-Entropy Loss với Softmax cho MLP chứ không dùng MSE? Vai trò của Dropout và Early Stopping là gì?
 **Trả lời:**  
@@ -74,15 +74,15 @@ Nhóm ưu tiên **Macro-F1** vì đây là trung bình cộng không trọng s�
 
 ### Câu 11: Giống đậu nào dễ phân loại nhất và cặp giống đậu nào hay bị nhầm lẫn nhất? Giải thích nguyên nhân sinh học/hình học.
 **Trả lời:**  
-Quan sát Confusion Matrix và F1 từng lớp trên cả 5 mô hình:
+Quan sát Confusion Matrix và F1 từng lớp trên cả 4 mô hình (`KNN`, `SVM`, `Random Forest`, `MLP`):
 - **Dễ phân loại nhất:** `BOMBAY` (F1 đạt gần **99,5% – 100%** trên các mô hình mạnh) do kích thước hạt vượt trội hoàn toàn (`Area` trung bình > 173.000 px², tách biệt rõ trong không gian PCA và Scatter Plot); tiếp theo là `SEKER` (hạt rất tròn, `roundness` và `Compactness` cao nhất) và `HOROZ` (hạt thon dài nhất, `AspectRation` ~2,0).
 - **Hay nhầm lẫn nhất:** Cặp **`SIRA` ↔ `DERMASON`** và cặp **`BARBUNYA` ↔ `CALI`**. Nguyên nhân trực tiếp nằm ở bản chất hình học: các cặp giống này có vùng phân bố kích thước và tỷ lệ trục giao nhau trong không gian 16 đặc trưng hình dạng (đặc biệt khi chỉ dùng thông tin hình học mà không có thông tin màu sắc hay vân vỏ hạt — ví dụ hạt `BARBUNYA` ngoài thực tế có vân đốm đỏ rất dễ phân biệt bằng mắt thường nhưng đặc trưng UCI hoàn toàn không chứa thông tin màu sắc!).
 
 ### Câu 12: Nếu triển khai thực tế vào dây chuyền phân loại hạt nông sản, nhóm đề xuất chọn mô hình nào?
 **Trả lời:**  
 Không chỉ chọn theo Accuracy cao nhất mà xét tổng thể đánh đổi:
-- **Ưu tiên độ chính xác & ổn định cao nhất trên dữ liệu hình dạng:** **SVM (RBF Kernel, `C=10, gamma='scale'`, hội tụ 7/7 lớp OvR)** đạt Test Macro-F1 cao nhất (`93,48%`, Test Acc `92,40%`), còn **MLP (PyTorch)** đồng hạng nhất Test Accuracy (`92,40%`), dẫn đầu 5-Fold CV Macro-F1 (`94,36%`) và ROC-AUC (`0,9952`) với kích thước mô hình nhỏ nhất (`0,055 MB`) và độ trễ suy luận siêu thấp (`0,00068 ms/mẫu`, dễ xuất sang ONNX/TensorRT cho dây chuyền tốc độ cao và mở rộng dữ liệu lớn).
-- **Ưu tiên khả năng giải thích cho chuyên gia nông nghiệp:** **Random Forest** (`max_features=8`, 16/16 đặc trưng đều có Feature Importance dương) hoặc **Decision Tree** độ sâu 10 (suy luận nhanh nhất `0,00065 ms/mẫu`) giúp truy vết rõ ngưỡng kích thước/độ tròn nào quyết định giống đậu.
+- **Ưu tiên độ chính xác & tốc độ suy luận siêu nhanh:** **SVM (RBF Kernel, `C=10, gamma='scale'`, hội tụ 7/7 lớp OvR)** đạt Test Macro-F1 cao nhất (`93,48%`, Test Acc `92,40%`), còn **MLP (PyTorch)** đồng hạng nhất Test Accuracy (`92,40%`), dẫn đầu 5-Fold CV Macro-F1 (`94,36%`), ROC-AUC (`0,9952`), kích thước nhỏ nhất (`0,055 MB`) và **suy luận nhanh nhất (`0,00068 ms/mẫu`)** — dễ xuất sang ONNX/TensorRT cho dây chuyền tốc độ cao và mở rộng dữ liệu lớn.
+- **Ưu tiên khả năng giải thích & đánh giá nội tại OOB cho chuyên gia nông nghiệp:** **Random Forest** (`max_features=8`, OOB `92,49%`, 16/16 đặc trưng đều có Feature Importance dương) giúp định lượng rõ đặc trưng kích thước/độ tròn nào đóng góp mạnh nhất vào quyết định phân loại giống đậu.
 - **Không nên dùng KNN cho dây chuyền thời gian thực lớn** vì chi phí suy luận tăng tuyến tính theo kích thước tập Train ($O(N \cdot d)$) và tốn bộ nhớ lưu toàn bộ dữ liệu.
 
 ### Câu 13: Chức năng nhận diện từ ảnh bằng OpenCV trong Streamlit có đạt độ chính xác ngang kết quả Test trên UCI không?

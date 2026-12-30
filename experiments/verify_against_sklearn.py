@@ -1,4 +1,4 @@
-"""Verification benchmark: Compare all 4 custom ML algorithms against Scikit-learn baselines."""
+"""Verification benchmark: Compare all 3 custom ML algorithms (KNN, SVM, Random Forest) against Scikit-learn."""
 
 import time
 from typing import Any, Dict, Optional
@@ -7,10 +7,8 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.svm import SVC
-from sklearn.tree import DecisionTreeClassifier
 
 from src.algorithms import (
-    CustomDecisionTreeClassifier,
     CustomKNNClassifier,
     CustomRandomForestClassifier,
     CustomSVMClassifier,
@@ -23,7 +21,7 @@ logger = get_logger(__name__)
 
 
 def run_sklearn_verification(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Verify exactness of custom KNN, SVM, Decision Tree, and Random Forest against Scikit-learn.
+    """Verify exactness of custom KNN, SVM, and Random Forest against Scikit-learn.
 
     Evaluates on the SAME held-out split (1st validation fold of Training Set so Test Set remains untouched!).
     """
@@ -67,12 +65,6 @@ def run_sklearn_verification(config: Optional[Dict[str, Any]] = None) -> Dict[st
             CustomSVMClassifier(C=1.0, kernel="rbf", gamma="scale", max_iter=2000, tol=1e-3, n_jobs=4),
             SVC(C=1.0, kernel="rbf", gamma="scale", decision_function_shape="ovr"),
             True,
-        ),
-        (
-            "Decision Tree (gini, max_depth=10)",
-            CustomDecisionTreeClassifier(criterion="gini", max_depth=10, min_samples_split=2, min_samples_leaf=1, random_state=42),
-            DecisionTreeClassifier(criterion="gini", max_depth=10, min_samples_split=2, min_samples_leaf=1, random_state=42),
-            False,
         ),
         (
             "Random Forest (n=50, max_depth=15, sqrt)",

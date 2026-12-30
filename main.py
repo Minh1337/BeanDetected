@@ -4,9 +4,9 @@ Usage:
     python main.py --stage all          # Run full end-to-end pipeline
     python main.py --stage eda          # Exploratory Data Analysis & 300-DPI EDA charts
     python main.py --stage preprocess   # Leak-free preprocessing, 80/20 split & 5-Fold CV
-    python main.py --stage verify       # Verify 4 custom ML models against Scikit-learn
-    python main.py --stage train        # 5-Fold CV tuning + final model training + Test eval
-    python main.py --stage visualize    # Generate all 16+ 300-DPI report figures
+    python main.py --stage verify       # Verify 3 custom ML models (KNN, SVM, RF) against Scikit-learn
+    python main.py --stage train        # 5-Fold CV tuning + final 4-model training + Test eval
+    python main.py --stage visualize    # Generate all 16 model figures (23 total with 7 EDA) at 300 DPI
 """
 
 import argparse

@@ -15,7 +15,7 @@ NOTEBOOK_DIR = PROJECT_ROOT / "notebooks"
 
 
 def main() -> None:
-    notebooks = sorted(NOTEBOOK_DIR.glob("*.ipynb"))
+    notebooks = sorted(NOTEBOOK_DIR.glob("0*.ipynb"))
     if not notebooks:
         raise FileNotFoundError(f"No notebooks found in {NOTEBOOK_DIR}")
 

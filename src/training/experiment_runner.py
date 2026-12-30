@@ -10,7 +10,6 @@ from tqdm import tqdm
 
 from src.algorithms import (
     BeanMLPClassifier,
-    CustomDecisionTreeClassifier,
     CustomKNNClassifier,
     CustomRandomForestClassifier,
     CustomSVMClassifier,
@@ -152,7 +151,7 @@ class ExperimentRunner:
     # 1. KNN Tuning (Full 32-config Grid + Scaling Ablation)
     # ------------------------------------------------------------------
     def tune_knn(self) -> Tuple[Dict[str, Any], pd.DataFrame]:
-        logger.info("=== [1/5] Tuning Custom KNN (5-Fold Stratified CV) ===")
+        logger.info("=== [1/4] Tuning Custom KNN (5-Fold Stratified CV) ===")
         tcfg = self.cfg["knn"]["tuning"]
         configs = [
             {"n_neighbors": k, "metric": m, "weights": w}
@@ -201,7 +200,7 @@ class ExperimentRunner:
     # 2. SVM Tuning (Staged + RBF full C x Gamma Grid + Linear + Poly)
     # ------------------------------------------------------------------
     def tune_svm(self) -> Tuple[Dict[str, Any], pd.DataFrame]:
-        logger.info("=== [2/5] Tuning Custom SVM (SMO Dual OvR, 5-Fold Stratified CV) ===")
+        logger.info("=== [2/4] Tuning Custom SVM (SMO Dual OvR, 5-Fold Stratified CV) ===")
         tcfg = self.cfg["svm"]["tuning"]
         max_iter = int(tcfg.get("max_iter", 6000))
         tol = float(tcfg.get("tol", 1e-3))
@@ -275,130 +274,7 @@ class ExperimentRunner:
         return best_params, df
 
     # ------------------------------------------------------------------
-    # 3. Decision Tree Tuning (Depth & Criterion Sweep + Split/Leaf Refinement)
-    # ------------------------------------------------------------------
-    def tune_decision_tree(self) -> Tuple[Dict[str, Any], pd.DataFrame]:
-        logger.info("=== [3/5] Tuning Custom Decision Tree (5-Fold Stratified CV) ===")
-        tcfg = self.cfg["decision_tree"]["tuning"]
-        rows = []
-
-        # Stage 1: Criterion x Max Depth sweep (tracks Train vs Val to illustrate Overfitting!)
-        stage1_configs = [
-            {"criterion": crit, "max_depth": d, "min_samples_split": 2, "min_samples_leaf": 1, "random_state": self.seed}
-            for crit in tcfg["criteria"]
-            for d in tcfg["max_depths"]
-        ]
-        for p in tqdm(stage1_configs, desc="DT Stage 1 (Depth/Criterion)", disable=None):
-            res = self._run_cv(
-                lambda prm: CustomDecisionTreeClassifier(**prm),
-                p,
-                use_scaled=False,
-                compute_train_score=True,
-            )
-            rows.append(
-                {
-                    "config_id": len(rows) + 1,
-                    "experiment_group": "depth_criterion_sweep",
-                    "criterion": p["criterion"],
-                    "max_depth": "None" if p["max_depth"] is None else int(p["max_depth"]),
-                    "min_samples_split": p["min_samples_split"],
-                    "min_samples_leaf": p["min_samples_leaf"],
-                    **res,
-                }
-            )
-
-        s1_df = pd.DataFrame(rows)
-        best_s1 = s1_df.loc[s1_df["cv_macro_f1_mean"].idxmax()]
-        best_crit_s1 = str(best_s1["criterion"])
-        best_depth_s1 = None if best_s1["max_depth"] == "None" else int(best_s1["max_depth"])
-
-        # Stage 2: Fine grid over mathematically distinct (min_samples_split, min_samples_leaf) pairs
-        # Skip mss > 2 when mss <= 2 * msl because the stopping rule n_samples < 2 * min_samples_leaf dominates.
-        stage2_configs = []
-        for crit in tcfg["criteria"]:
-            for d in [best_depth_s1, 10] if crit == best_crit_s1 else [best_depth_s1]:
-                for mss in tcfg["min_samples_splits"]:
-                    for msl in tcfg["min_samples_leaves"]:
-                        if mss == 2 and msl == 1:
-                            continue
-                        if int(mss) > 2 and int(mss) <= 2 * int(msl):
-                            continue
-                        stage2_configs.append(
-                            {
-                                "criterion": crit,
-                                "max_depth": d,
-                                "min_samples_split": int(mss),
-                                "min_samples_leaf": int(msl),
-                                "random_state": self.seed,
-                            }
-                        )
-        # Deduplicate configs
-        seen = set()
-        unique_s2 = []
-        for p in stage2_configs:
-            key = (p["criterion"], p["max_depth"], p["min_samples_split"], p["min_samples_leaf"])
-            if key not in seen:
-                seen.add(key)
-                unique_s2.append(p)
-
-        for p in tqdm(unique_s2, desc="DT Stage 2 (Split/Leaf)", disable=None):
-            res = self._run_cv(
-                lambda prm: CustomDecisionTreeClassifier(**prm),
-                p,
-                use_scaled=False,
-                compute_train_score=True,
-            )
-            rows.append(
-                {
-                    "config_id": len(rows) + 1,
-                    "experiment_group": "regularization_grid",
-                    "criterion": p["criterion"],
-                    "max_depth": "None" if p["max_depth"] is None else int(p["max_depth"]),
-                    "min_samples_split": p["min_samples_split"],
-                    "min_samples_leaf": p["min_samples_leaf"],
-                    **res,
-                }
-            )
-
-        # Stage 3: Scaling invariance empirical proof (best DT on scaled vs raw)
-        df_tmp = pd.DataFrame(rows)
-        best_row = df_tmp.loc[df_tmp["cv_macro_f1_mean"].idxmax()]
-        best_depth_val = None if best_row["max_depth"] == "None" else int(best_row["max_depth"])
-        best_params = {
-            "criterion": str(best_row["criterion"]),
-            "max_depth": best_depth_val,
-            "min_samples_split": int(best_row["min_samples_split"]),
-            "min_samples_leaf": int(best_row["min_samples_leaf"]),
-            "random_state": self.seed,
-        }
-        res_scaled_check = self._run_cv(
-            lambda prm: CustomDecisionTreeClassifier(**prm), best_params, use_scaled=True
-        )
-        rows.append(
-            {
-                "config_id": len(rows) + 1,
-                "experiment_group": "scaling_invariance_check",
-                "criterion": best_params["criterion"],
-                "max_depth": "None" if best_params["max_depth"] is None else int(best_params["max_depth"]),
-                "min_samples_split": best_params["min_samples_split"],
-                "min_samples_leaf": best_params["min_samples_leaf"],
-                **res_scaled_check,
-            }
-        )
-
-        df = pd.DataFrame(rows)
-        df.to_csv(self.exp_dir / "decision_tree_cv_results.csv", index=False)
-        logger.info(
-            "Best Decision Tree: %s | CV Macro-F1=%.4f ± %.4f | CV Acc=%.4f",
-            best_params,
-            best_row["cv_macro_f1_mean"],
-            best_row["cv_macro_f1_std"],
-            best_row["cv_acc_mean"],
-        )
-        return best_params, df
-
-    # ------------------------------------------------------------------
-    # 4. Random Forest Tuning (Staged Sensitivity + Final Refinement)
+    # 3. Random Forest Tuning (Staged Sensitivity + Final Refinement)
     # ------------------------------------------------------------------
     @staticmethod
     def _parse_max_features_value(val: Any) -> Any:
@@ -411,7 +287,7 @@ class ExperimentRunner:
             return s
 
     def tune_random_forest(self) -> Tuple[Dict[str, Any], pd.DataFrame]:
-        logger.info("=== [4/5] Tuning Custom Random Forest (5-Fold Stratified CV) ===")
+        logger.info("=== [3/4] Tuning Custom Random Forest (5-Fold Stratified CV) ===")
         tcfg = self.cfg["random_forest"]["tuning"]
         rows: List[Dict[str, Any]] = []
         cv_cache: Dict[Tuple[Any, ...], Dict[str, Any]] = {}
@@ -600,7 +476,7 @@ class ExperimentRunner:
     # 5. Deep Learning MLP Tuning (PyTorch GPU/CPU, Staged Sensitivity + Final Refinement)
     # ------------------------------------------------------------------
     def tune_mlp(self) -> Tuple[Dict[str, Any], pd.DataFrame]:
-        logger.info("=== [5/5] Tuning PyTorch Deep Learning MLP (5-Fold Stratified CV) ===")
+        logger.info("=== [4/4] Tuning PyTorch Deep Learning MLP (5-Fold Stratified CV) ===")
         tcfg = self.cfg["mlp"]["tuning"]
         base = dict(self.cfg["mlp"]["baseline"])
         rows: List[Dict[str, Any]] = []
@@ -803,7 +679,7 @@ class ExperimentRunner:
 
     def compute_learning_curves(self, best_configs: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
         """Compute Train vs Validation Macro-F1 learning curves across 20%..100% of training fold."""
-        logger.info("=== Computing Learning Curves for all 5 Best Models ===")
+        logger.info("=== Computing Learning Curves for all 4 Best Models ===")
         fractions = [0.2, 0.4, 0.6, 0.8, 1.0]
         fd = self.fold_data[0]  # Held-out Fold 0 validation (never Test Set!)
         y_tr_full = fd["y_tr"]
@@ -822,7 +698,6 @@ class ExperimentRunner:
         builders: Dict[str, Tuple[bool, Callable[[], Any]]] = {
             "KNN": (True, lambda: CustomKNNClassifier(**best_configs["KNN"])),
             "SVM": (True, lambda: CustomSVMClassifier(**best_configs["SVM"])),
-            "Decision Tree": (False, lambda: CustomDecisionTreeClassifier(**best_configs["Decision Tree"])),
             "Random Forest": (False, lambda: CustomRandomForestClassifier(**best_configs["Random Forest"])),
             "MLP": (True, lambda: BeanMLPClassifier(**best_configs["MLP"])),
         }
@@ -850,20 +725,18 @@ class ExperimentRunner:
         return curves
 
     def run_all_experiments(self) -> Dict[str, Any]:
-        """Run full 5-model tuning, baseline vs tuned Test evaluation, and persist all artifacts."""
+        """Run full 4-model tuning, baseline vs tuned Test evaluation, and persist all artifacts."""
         t_total = time.perf_counter()
 
-        # 1. Tune all 5 models via 5-Fold Stratified CV on Training Set ONLY
+        # 1. Tune all 4 models via 5-Fold Stratified CV on Training Set ONLY
         best_knn, df_knn = self.tune_knn()
         best_svm, df_svm = self.tune_svm()
-        best_dt, df_dt = self.tune_decision_tree()
         best_rf, df_rf = self.tune_random_forest()
         best_mlp, df_mlp = self.tune_mlp()
 
         best_configs = {
             "KNN": best_knn,
             "SVM": best_svm,
-            "Decision Tree": best_dt,
             "Random Forest": best_rf,
             "MLP": best_mlp,
         }
@@ -899,7 +772,6 @@ class ExperimentRunner:
         cv_best_summary = {
             "KNN": _best_cv_row(df_knn, group_filter="grid_scaled"),
             "SVM": _best_cv_row(df_svm, require_converged=True),
-            "Decision Tree": _best_cv_row(df_dt),
             "Random Forest": _best_cv_row(df_rf, exclude_bagging_all=True),
             "MLP": _best_cv_row(df_mlp),
         }
@@ -909,7 +781,6 @@ class ExperimentRunner:
         baseline_specs = [
             ("KNN", CustomKNNClassifier(**self.cfg["knn"]["baseline"]), True),
             ("SVM", CustomSVMClassifier(**{**self.cfg["svm"]["baseline"], "n_jobs": 4}), True),
-            ("Decision Tree", CustomDecisionTreeClassifier(**{**self.cfg["decision_tree"]["baseline"], "random_state": self.seed}), False),
             ("Random Forest", CustomRandomForestClassifier(**{**self.cfg["random_forest"]["baseline"], "n_jobs": 8, "random_state": self.seed}), False),
             ("MLP", BeanMLPClassifier(**{**self.cfg["mlp"]["baseline"], "input_dim": len(self.feature_names), "num_classes": len(self.class_names), "random_state": self.seed}), True),
         ]
@@ -924,7 +795,6 @@ class ExperimentRunner:
         final_specs = [
             ("KNN", CustomKNNClassifier(**best_knn), True, "knn_best.joblib"),
             ("SVM", CustomSVMClassifier(**best_svm), True, "svm_best.joblib"),
-            ("Decision Tree", CustomDecisionTreeClassifier(**best_dt), False, "decision_tree_best.joblib"),
             ("Random Forest", CustomRandomForestClassifier(**best_rf), False, "random_forest_best.joblib"),
             ("MLP", BeanMLPClassifier(**best_mlp), True, "mlp_best.pt"),
         ]
@@ -940,22 +810,12 @@ class ExperimentRunner:
             tuned_results[name] = metrics
             roc_data[name] = roc_c
 
-        # Collect rich model-specific diagnostics (Feature Importance, SVM SVs, DT depth/text, RF OOB, MLP history)
-        dt_model: CustomDecisionTreeClassifier = trained_models["Decision Tree"]
+        # Collect rich model-specific diagnostics (SVM SVs, RF OOB & Feature Importance, MLP history)
         rf_model: CustomRandomForestClassifier = trained_models["Random Forest"]
         svm_model: CustomSVMClassifier = trained_models["SVM"]
         mlp_model: BeanMLPClassifier = trained_models["MLP"]
 
         extra_diagnostics["SVM"] = svm_model.get_training_diagnostics()
-        extra_diagnostics["Decision Tree"] = {
-            "tree_depth": dt_model.tree_depth_,
-            "n_nodes": dt_model.n_nodes_,
-            "n_leaves": dt_model.n_leaves_,
-            "feature_importances": {
-                f: float(v) for f, v in zip(self.feature_names, dt_model.feature_importances_)
-            },
-            "tree_text_preview": dt_model.export_text(self.feature_names, self.class_names, max_depth=3),
-        }
         extra_diagnostics["Random Forest"] = {
             "oob_score": rf_model.oob_score_,
             "feature_importances_mean": {
@@ -979,9 +839,9 @@ class ExperimentRunner:
         learning_curves = self.compute_learning_curves(best_configs)
 
         # 5. Export Summary Tables (CSV) and Consolidated JSON
-        model_order = ["KNN", "SVM", "Decision Tree", "Random Forest", "MLP"]
+        model_order = ["KNN", "SVM", "Random Forest", "MLP"]
 
-        # Main Comparison Table (Section 14)
+        # Main Comparison Table
         main_rows = []
         before_after_rows = []
         per_class_rows = []
@@ -1039,7 +899,6 @@ class ExperimentRunner:
         fi_df = pd.DataFrame(
             {
                 "Feature": self.feature_names,
-                "Decision_Tree_Importance": dt_model.feature_importances_,
                 "Random_Forest_Importance": rf_model.feature_importances_,
                 "Random_Forest_Std": rf_model.feature_importances_std_,
             }
@@ -1060,7 +919,7 @@ class ExperimentRunner:
         save_json(roc_data, self.metrics_dir / "roc_curves_ovr.json")
 
         logger.info(
-            "ALL 5 MODEL EXPERIMENTS COMPLETED in %.1f seconds!",
+            "ALL 4 MODEL EXPERIMENTS COMPLETED in %.1f seconds!",
             consolidated["total_experiment_wall_time_sec"],
         )
         return consolidated

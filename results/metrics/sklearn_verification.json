@@ -30,20 +30,6 @@
       "Sklearn_Infer_s": 0.37049630000001343
     },
     {
-      "Algorithm": "Decision Tree (gini, max_depth=10)",
-      "Custom_Accuracy": 0.9086294416243654,
-      "Sklearn_Accuracy": 0.9090909090909091,
-      "Acc_Diff": -0.00046146746654363024,
-      "Custom_Macro_F1": 0.9204991510636216,
-      "Sklearn_Macro_F1": 0.9216021169581311,
-      "F1_Diff": -0.0011029658945095333,
-      "Prediction_Agreement": 0.9926165205353022,
-      "Custom_Train_s": 0.36363059999985126,
-      "Sklearn_Train_s": 0.1457274000003963,
-      "Custom_Infer_s": 0.0017493000000285974,
-      "Sklearn_Infer_s": 0.00043779999987236806
-    },
-    {
       "Algorithm": "Random Forest (n=50, max_depth=15, sqrt)",
       "Custom_Accuracy": 0.9261652053530226,
       "Sklearn_Accuracy": 0.9289340101522843,

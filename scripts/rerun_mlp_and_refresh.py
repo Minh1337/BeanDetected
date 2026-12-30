@@ -16,7 +16,7 @@ from src.utils import load_config, load_json, resolve_path, save_json
 from src.visualization import generate_all_report_figures
 
 
-MODEL_ORDER = ["KNN", "SVM", "Decision Tree", "Random Forest", "MLP"]
+MODEL_ORDER = ["KNN", "SVM", "Random Forest", "MLP"]
 
 
 def main() -> None:

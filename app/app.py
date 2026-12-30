@@ -63,8 +63,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-MODEL_NAMES = ["KNN", "SVM", "Decision Tree", "Random Forest", "MLP"]
-NEEDS_SCALING = {"KNN": True, "SVM": True, "Decision Tree": False, "Random Forest": False, "MLP": True}
+MODEL_NAMES = ["KNN", "SVM", "Random Forest", "MLP"]
+NEEDS_SCALING = {"KNN": True, "SVM": True, "Random Forest": False, "MLP": True}
 
 
 # ---------------------------------------------------------------------------
@@ -78,7 +78,6 @@ def load_all_models_and_preprocessor() -> Tuple[Any, Dict[str, Any]]:
     models = {
         "KNN": joblib.load(models_dir / "knn_best.joblib"),
         "SVM": joblib.load(models_dir / "svm_best.joblib"),
-        "Decision Tree": joblib.load(models_dir / "decision_tree_best.joblib"),
         "Random Forest": joblib.load(models_dir / "random_forest_best.joblib"),
         "MLP": BeanMLPClassifier.load(models_dir / "mlp_best.pt"),
     }
@@ -111,7 +110,6 @@ def load_artifacts() -> Dict[str, Any]:
         "cv_dfs": {
             "KNN": pd.read_csv(exp_dir / "knn_cv_results.csv"),
             "SVM": pd.read_csv(exp_dir / "svm_cv_results.csv"),
-            "Decision Tree": pd.read_csv(exp_dir / "decision_tree_cv_results.csv"),
             "Random Forest": pd.read_csv(exp_dir / "random_forest_cv_results.csv"),
             "MLP": pd.read_csv(exp_dir / "mlp_cv_results.csv"),
         },
@@ -125,7 +123,7 @@ def load_artifacts() -> Dict[str, Any]:
 def predict_with_model(
     model_name: str, X_raw: np.ndarray, preprocessor: Any, models: Dict[str, Any]
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """Run leak-free preprocessing + inference for any of the 5 models."""
+    """Run leak-free preprocessing + inference for any of the 4 models."""
     X_in = preprocessor.transform_features(X_raw, scale=NEEDS_SCALING[model_name])
     clf = models[model_name]
     preds_idx = clf.predict(X_in)
@@ -206,12 +204,11 @@ if page == "🏠 Tổng quan dự án":
             """
             - **Bộ dữ liệu chính thức:** Dry Bean Dataset – UCI Machine Learning Repository (Koklu & Ozkan, 2020), gồm **13.611 mẫu** dữ liệu dạng bảng trích xuất sẵn từ ảnh 7 giống đậu khô đã đăng ký: `BARBUNYA`, `BOMBAY`, `CALI`, `DERMASON`, `HOROZ`, `SEKER`, `SIRA`.
             - **Tính trung thực & chống rò rỉ dữ liệu:** Loại bỏ **68 bản ghi trùng lặp hoàn toàn** trước khi chia tập **80% Train (`10.834` mẫu) / 20% Test (`2.709` mẫu)** phân tầng (`Stratified Split`, `seed=42`). Toàn bộ tìm kiếm tham số sử dụng **Stratified 5-Fold Cross Validation** trên tập Train; `StandardScaler` chỉ `fit` trên tập/fold huấn luyện; tập Test được giữ hoàn toàn độc lập.
-            - **5 Thuật toán triển khai:**
+            - **4 Thuật toán triển khai:**
               1. **KNN** *(tự cài đặt bằng NumPy)*: Euclidean/Manhattan, Uniform/Distance weights, tie-breaking.
               2. **SVM** *(tự cài đặt bằng giải đối ngẫu SMO WSS2 + Kernel Cache)*: Soft Margin, Hinge Loss, Linear/Poly/RBF, One-vs-Rest.
-              3. **Decision Tree** *(tự cài đặt CART bằng NumPy)*: Gini, Entropy, Information Gain, tối ưu ngưỡng vector hóa, Feature Importance.
-              4. **Random Forest** *(tự cài đặt trên Decision Tree tự viết)*: Bootstrap, Bagging, Random Feature Selection, OOB Evaluation.
-              5. **MLP** *(Deep Learning với PyTorch)*: Cross-Entropy, Early Stopping, LR Scheduler, Checkpoint trên GPU/CPU.
+              3. **Random Forest** *(tự cài đặt với bộ học cơ sở CART tự viết)*: Bootstrap, Bagging, Random Feature Selection, OOB Evaluation.
+              4. **MLP** *(Deep Learning với PyTorch)*: Cross-Entropy, Early Stopping, LR Scheduler, Checkpoint trên GPU/CPU.
             """
         )
     with col_b:
@@ -340,7 +337,6 @@ elif page == "🧠 Phân tích từng thuật toán":
     algo_fig_map = {
         "KNN": ["08_knn_k_effect.png"],
         "SVM": ["09_svm_hyperparams_effect.png"],
-        "Decision Tree": ["10_decision_tree_depth_effect.png", "10b_decision_tree_structure.png", "14_feature_importance.png"],
         "Random Forest": ["11_random_forest_estimators_effect.png", "14_feature_importance.png"],
         "MLP": ["12_mlp_loss_curves.png", "13_mlp_accuracy_curves.png", "13b_mlp_hyperparams_ablation.png"],
     }
@@ -349,10 +345,7 @@ elif page == "🧠 Phân tích từng thuật toán":
         if p.exists():
             st.image(str(p), width="stretch")
 
-    if algo == "Decision Tree":
-        st.subheader("Luật quyết định top-3 tầng của Cây Quyết Định tự cài đặt")
-        st.code(final_data["extra_diagnostics"]["Decision Tree"]["tree_text_preview"], language="text")
-    elif algo == "SVM":
+    if algo == "SVM":
         st.subheader("Chẩn đoán nội bộ SMO One-vs-Rest")
         st.json(final_data["extra_diagnostics"]["SVM"])
     elif algo == "Random Forest":
@@ -374,7 +367,7 @@ elif page == "🧠 Phân tích từng thuật toán":
 # PAGE 4: COMPARISON & ALL CHARTS
 # ---------------------------------------------------------------------------
 elif page == "📈 So sánh hiệu suất & Biểu đồ":
-    st.title("📈 So sánh hiệu suất 5 mô hình và Thư viện biểu đồ khoa học")
+    st.title("📈 So sánh hiệu suất 4 mô hình và Thư viện biểu đồ khoa học")
 
     st.subheader("1. Bảng tổng hợp hiệu suất trên tập Test độc lập (N = 2.709)")
     fmt_map = {
@@ -411,17 +404,17 @@ elif page == "📈 So sánh hiệu suất & Biểu đồ":
     pc_piv = artifacts["per_class_df"].pivot(index="Giống đậu", columns="Thuật toán", values="F1-Score")[MODEL_NAMES]
     st.dataframe((pc_piv * 100).style.format("{:.2f}%").background_gradient(cmap="YlGn", axis=None), width="stretch")
 
-    st.subheader("5. Thư viện 16 nhóm biểu đồ chất lượng cao (300 DPI)")
+    st.subheader("5. Thư viện biểu đồ khoa học chất lượng cao (300 DPI)")
     chart_catalog = [
-        ("01_model_accuracy_comparison.png", "Biểu đồ 1: So sánh Accuracy giữa 5 mô hình (Trước & Sau tối ưu)"),
+        ("01_model_accuracy_comparison.png", "Biểu đồ 1: So sánh Accuracy giữa 4 mô hình (Trước & Sau tối ưu)"),
         ("02_model_metrics_comparison.png", "Biểu đồ 2: So sánh Precision, Recall, Macro-F1 và Weighted-F1"),
         ("03_confusion_matrices_raw.png", "Biểu đồ 3: Ma trận nhầm lẫn (Số lượng mẫu)"),
         ("04_confusion_matrices_normalized.png", "Biểu đồ 4: Ma trận nhầm lẫn chuẩn hóa (%)"),
         ("05_roc_curves_ovr.png", "Biểu đồ 5: Đường cong ROC đa lớp (One-vs-Rest)"),
         ("06_training_time_comparison.png", "Biểu đồ 6: So sánh thời gian huấn luyện"),
         ("07_inference_time_comparison.png", "Biểu đồ 7: So sánh thời gian dự đoán"),
-        ("14_feature_importance.png", "Biểu đồ 14: Mức độ quan trọng của 16 đặc trưng (MDI)"),
-        ("15_learning_curves.png", "Biểu đồ 15: Learning Curve của 5 mô hình"),
+        ("14_feature_importance.png", "Biểu đồ 14: Mức độ quan trọng của 16 đặc trưng (Random Forest MDI)"),
+        ("15_learning_curves.png", "Biểu đồ 15: Learning Curve của 4 mô hình"),
         ("16_per_class_f1_scores.png", "Biểu đồ 16: So sánh F1-score theo 7 giống đậu"),
     ]
     for fname, title in chart_catalog:
@@ -431,12 +424,12 @@ elif page == "📈 So sánh hiệu suất & Biểu đồ":
                 st.image(str(p), width="stretch")
 
 # ---------------------------------------------------------------------------
-# PAGE 5: TABULAR PREDICTION (SINGLE SAMPLE + CSV + 5-MODEL COMPARISON)
+# PAGE 5: TABULAR PREDICTION (SINGLE SAMPLE + CSV + 4-MODEL COMPARISON)
 # ---------------------------------------------------------------------------
 elif page == "🔮 Dự đoán giống đậu (1 mẫu / CSV)":
     st.title("🔮 Dự đoán giống đậu từ 16 đặc trưng hình học")
 
-    tab_single, tab_csv = st.tabs(["🔎 Dự đoán 1 hạt đậu & So sánh 5 mô hình", "📁 Dự đoán hàng loạt từ tệp CSV"])
+    tab_single, tab_csv = st.tabs(["🔎 Dự đoán 1 hạt đậu & So sánh 4 mô hình", "📁 Dự đoán hàng loạt từ tệp CSV"])
 
     with tab_single:
         test_df = artifacts["test_raw_df"]
@@ -508,8 +501,8 @@ elif page == "🔮 Dự đoán giống đậu (1 mẫu / CSV)":
             fig_p.update_layout(showlegend=False, yaxis_range=[0, 108])
             st.plotly_chart(fig_p, width="stretch")
 
-            # Compare all 5 models simultaneously on the same bean sample
-            st.subheader("So sánh kết quả đồng thời của cả 5 mô hình trên cùng mẫu đậu")
+            # Compare all 4 models simultaneously on the same bean sample
+            st.subheader("So sánh kết quả đồng thời của cả 4 mô hình trên cùng mẫu đậu")
             comp_rows = []
             for mname in MODEL_NAMES:
                 p_i, pr_i = predict_with_model(mname, x_vec, preprocessor, models)
