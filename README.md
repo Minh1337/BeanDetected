@@ -9,10 +9,10 @@ Dự án nghiên cứu khoa học triển khai hoàn chỉnh **4 mô hình phân
 
 ## 0. Chạy độc lập trực tiếp trên Google Colab (không cần `git clone`)
 
-- **Sổ tay Google Colab rút gọn độc lập (`17` ô, ~`512` dòng Python thuần — tự tải dữ liệu UCI ID 602, 4 mô hình tự cài đặt bằng NumPy + PyTorch MLP + trích xuất ảnh OpenCV ~35 dòng):**
+- **Sổ tay Google Colab sạch gọn chuẩn 100% yêu cầu đề tài (`20` ô, ~`522` dòng Python thuần — tự tải UCI ID 602, EDA + PCA 2D, 4 mô hình tự cài đặt NumPy/PyTorch, thử nghiệm tham số chính `K`/`kernel`/`độ sâu & số cây`/`cấu trúc MLP`, 5-Fold CV & Test, biểu đồ hiệu quả tính toán + Ma trận nhầm lẫn + ROC, OpenCV ~30 dòng & phân tích ưu/nhược điểm):**
   - Mở trực tiếp 1-click: https://colab.research.google.com/github/Minh1337/BeanDetected/blob/main/notebooks/Dry_Bean_Classification_Google_Colab.ipynb
   - Hoặc tải riêng tệp [`notebooks/Dry_Bean_Classification_Google_Colab.ipynb`](notebooks/Dry_Bean_Classification_Google_Colab.ipynb) rồi tải thẳng lên Google Colab (`File → Upload notebook`) — **không cần clone GitHub**.
-- **Cách chạy:** *(Tùy chọn bật T4 GPU trong `Runtime → Change runtime type`)* → bấm **`Runtime → Run all`**. Muốn thử nhận diện ảnh hạt đậu trực tiếp trên Colab, đặt `RUN_IMAGE_UPLOAD = True` ở ô cuối cùng.
+- **Cách chạy:** *(Tùy chọn bật T4 GPU trong `Runtime → Change runtime type`)* → bấm **`Runtime → Run all`**. Muốn thử nhận diện ảnh hạt đậu trực tiếp trên Colab, đặt `RUN_IMAGE_UPLOAD = True` ở Mục 7.
 
 ---
 
