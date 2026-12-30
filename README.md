@@ -7,13 +7,12 @@ Dự án nghiên cứu khoa học triển khai hoàn chỉnh **4 mô hình phân
 
 ---
 
-## 0. Chạy trực tiếp toàn bộ dự án trên Google Colab (1-Click)
+## 0. Chạy độc lập trực tiếp trên Google Colab (không cần `git clone`)
 
-- **Notebook Google Colab All-in-One (chứa toàn bộ mã nguồn 4 mô hình, tự tải dữ liệu UCI):**
-  https://colab.research.google.com/github/Minh1337/BeanDetected/blob/main/notebooks/Dry_Bean_Classification_Google_Colab.ipynb
-- **Cách chạy:** Mở link trên → *(tùy chọn bật T4 GPU trong `Runtime → Change runtime type`)* → bấm **`Runtime → Run all`**.
-  - `RUN_FULL_CV_GRID = False` *(mặc định — chạy ~2–3 phút)*: tải dữ liệu UCI, EDA, tiền xử lý chống rò rỉ dữ liệu, đối chiếu 3 thuật toán tự code với Scikit-learn, chạy 5-Fold Stratified CV cho cấu hình tối ưu của cả 4 mô hình, huấn luyện & đánh giá Baseline vs Tuned trên tập Test độc lập (`N = 2.709`), vẽ toàn bộ biểu đồ so sánh 4 mô hình và demo dự đoán ảnh OpenCV ngay trên Colab.
-  - `RUN_FULL_CV_GRID = True`: tái lập quét lưới 5-Fold CV đầy đủ ngay trên Colab.
+- **Sổ tay Google Colab rút gọn độc lập (`17` ô, ~`512` dòng Python thuần — tự tải dữ liệu UCI ID 602, 4 mô hình tự cài đặt bằng NumPy + PyTorch MLP + trích xuất ảnh OpenCV ~35 dòng):**
+  - Mở trực tiếp 1-click: https://colab.research.google.com/github/Minh1337/BeanDetected/blob/main/notebooks/Dry_Bean_Classification_Google_Colab.ipynb
+  - Hoặc tải riêng tệp [`notebooks/Dry_Bean_Classification_Google_Colab.ipynb`](notebooks/Dry_Bean_Classification_Google_Colab.ipynb) rồi tải thẳng lên Google Colab (`File → Upload notebook`) — **không cần clone GitHub**.
+- **Cách chạy:** *(Tùy chọn bật T4 GPU trong `Runtime → Change runtime type`)* → bấm **`Runtime → Run all`**. Muốn thử nhận diện ảnh hạt đậu trực tiếp trên Colab, đặt `RUN_IMAGE_UPLOAD = True` ở ô cuối cùng.
 
 ---
 

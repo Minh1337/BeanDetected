@@ -1,26 +1,19 @@
-"""Build a 100% self-contained All-in-One Google Colab notebook for the 4-model Dry Bean project
-(KNN, SVM, Random Forest, MLP) by embedding the actual verified source code from src/.
+"""Build a concise, 100% standalone Google Colab notebook (~450 lines of clean Python total)
+for the 4-model Dry Bean Classification project (KNN, SVM, Random Forest, MLP + compact OpenCV).
+
+Design goals:
+- ZERO `git clone`, ZERO external repo dependencies — runs standalone directly on Google Colab.
+- Auto-downloads the official UCI Dry Bean Dataset (ID 602) directly inside Colab.
+- Concise, readable from-scratch NumPy implementations (KNN, SVM SMO WSS2 OvR, Random Forest
+  with internal CART base learner) + PyTorch MLP (T4 GPU / CPU) + ~35-line OpenCV extractor.
 """
 from __future__ import annotations
 
-import re
 from pathlib import Path
 import nbformat as nbf
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_PATH = ROOT / "notebooks" / "Dry_Bean_Classification_Google_Colab.ipynb"
-
-
-def read_clean_module(rel_path: str) -> str:
-    """Read a Python source module from src/ and strip relative intra-package imports."""
-    text = (ROOT / rel_path).read_text(encoding="utf-8")
-    lines = text.splitlines()
-    cleaned = []
-    for ln in lines:
-        if re.match(r"^\s*from\s+\.", ln):
-            continue
-        cleaned.append(ln)
-    return "\n".join(cleaned).strip()
 
 
 def build_notebook() -> Path:
@@ -45,54 +38,37 @@ def build_notebook() -> Path:
         cells.append(nbf.v4.new_code_cell(text.strip()))
 
     # ------------------------------------------------------------------
-    # Cell 0: Title & Colab Usage Guide
+    # Cell 0: Title & Standalone Colab Guide
     # ------------------------------------------------------------------
     md(
         """
-# PHÂN LOẠI CÁC GIỐNG ĐẬU KHÔ BẰNG ĐẶC TRƯNG HÌNH ẢNH (GOOGLE COLAB ALL-IN-ONE)
-
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Minh1337/BeanDetected/blob/main/notebooks/Dry_Bean_Classification_Google_Colab.ipynb)
+# PHÂN LOẠI 7 GIỐNG ĐẬU KHÔ BẰNG ĐẶC TRƯNG HÌNH ẢNH (GOOGLE COLAB ĐỘC LẬP)
 
 - **Đơn vị:** Trường Đại học Sư phạm Hà Nội — Khoa Công nghệ Thông tin
 - **Nhóm thành viên:** Nguyễn Công Minh (`735105069`), Tống Văn Huy (`735105044`), Nguyễn Bá Lương (`735105062`), Nguyễn Duy Lương (`735105063`)
-- **Kho mã nguồn GitHub:** https://github.com/Minh1337/BeanDetected
-- **Bộ dữ liệu chính thức:** Dry Bean Dataset — UCI Machine Learning Repository (ID: `602`, Koklu & Ozkan, 2020) — **13.611 mẫu gốc** (**13.543 mẫu duy nhất**), **16 đặc trưng hình dạng**, **7 giống đậu** (`BARBUNYA`, `BOMBAY`, `CALI`, `DERMASON`, `HOROZ`, `SEKER`, `SIRA`).
-- **4 Mô hình nghiên cứu & so sánh:**
-  1. **K-Nearest Neighbors (KNN)** — *tự cài đặt hoàn chỉnh bằng NumPy* (Euclidean/Manhattan vector hóa theo khối, Distance-Weighted Voting & phá hòa tất định).
-  2. **Support Vector Machine (SVM)** — *tự cài đặt hoàn chỉnh bằng NumPy* (Soft-Margin đối ngẫu giải bằng SMO bậc hai WSS2 + LRU Kernel Cache + One-vs-Rest 7 lớp).
-  3. **Random Forest** — *tự cài đặt hoàn chỉnh bằng NumPy* (Bootstrap Sampling, Random Feature Selection `max_features`, Out-of-Bag Evaluation & MDI Feature Importance, sử dụng lớp cây CART nội bộ làm bộ học cơ sở).
-  4. **Multi-Layer Perceptron (MLP)** — *Deep Learning bằng PyTorch* (hỗ trợ tự động **T4 GPU / CPU** trên Colab, Dropout, ReduceLROnPlateau, Early Stopping & Best Checkpoint).
+- **Dữ liệu chính thức:** Dry Bean Dataset — UCI Machine Learning Repository (`ID = 602`, `13.611` mẫu gốc / `13.543` mẫu duy nhất, `16` đặc trưng hình học, `7` giống đậu).
+- **4 mô hình so sánh (tự cài đặt gọn bằng NumPy + Deep Learning PyTorch):**
+  1. **KNN** *(NumPy — khoảng cách Euclidean/Manhattan vector hóa + Distance-Weighted Voting)*
+  2. **SVM** *(NumPy — Soft-Margin Dual giải bằng SMO bậc hai WSS2 + LRU Kernel Cache + One-vs-Rest 7 lớp)*
+  3. **Random Forest** *(NumPy — Bootstrap Sampling, `max_features`, OOB, MDI, dùng cây CART nội bộ làm bộ học cơ sở)*
+  4. **MLP** *(PyTorch — tự động chạy T4 GPU hoặc CPU, Dropout, ReduceLROnPlateau, Early Stopping)*
 
-### Hướng dẫn chạy trên Google Colab
-1. *(Tùy chọn tăng tốc MLP)* Chọn **Runtime → Change runtime type → T4 GPU** (chạy CPU vẫn hoạt động đầy đủ).
-2. Bấm **Runtime → Run all** để notebook tự động cài đặt gói cần thiết, tải dữ liệu UCI chính thức và thực thi toàn bộ mã nguồn từ đầu đến cuối.
-3. Biến `RUN_FULL_CV_GRID` ở ô cấu hình ngay bên dưới:
-   - `RUN_FULL_CV_GRID = False` *(mặc định — chạy nhanh ~2–3 phút trên Colab)*: thực thi đủ EDA, kiểm chứng 10 công thức hình học, tiền xử lý chống rò rỉ dữ liệu, đối chiếu 3 thuật toán tự cài đặt với Scikit-learn, chạy 5-Fold Stratified CV cho cấu hình tối ưu của cả 4 mô hình, huấn luyện & đánh giá Baseline vs Tuned trên tập Test độc lập (`N = 2.709`), vẽ toàn bộ biểu đồ so sánh 4 mô hình và demo dự đoán.
-   - `RUN_FULL_CV_GRID = True`: quét lại toàn bộ lưới **117 cấu hình duy nhất 5-Fold CV** (`585` lượt fit: KNN 35, SVM 33, Random Forest 26, MLP 23).
+> **Hướng dẫn chạy trên Google Colab (không cần tải hay clone gì thêm):**
+> 1. *(Tùy chọn tăng tốc MLP)* Chọn **Runtime → Change runtime type → T4 GPU**.
+> 2. Chọn **Runtime → Run all** — notebook tự tải dữ liệu UCI, huấn luyện 4 mô hình, đánh giá 5-Fold CV & Test độc lập và vẽ đầy đủ biểu đồ.
+> 3. Muốn thử nhận diện ảnh hạt đậu chụp thực tế: đặt `RUN_IMAGE_UPLOAD = True` ở ô cuối cùng và chạy lại ô đó để tải ảnh lên Colab.
 """
     )
 
     # ------------------------------------------------------------------
-    # Cell 1: Colab Environment Setup & Imports
+    # Cell 1: Colab Environment & Imports (~30 lines)
     # ------------------------------------------------------------------
     code(
         """
-import io
-import os
-import random
-import subprocess
-import sys
-import tempfile
-import time
-import urllib.request
-import warnings
-import zipfile
-from abc import ABC, abstractmethod
+import io, os, random, subprocess, sys, tempfile, time, urllib.request, warnings, zipfile
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 IN_COLAB = "google.colab" in sys.modules
 if IN_COLAB:
@@ -102,807 +78,674 @@ if IN_COLAB:
         except ImportError:
             subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", pkg])
 
-import cv2
-import joblib
+import cv2, joblib, numpy as np, pandas as pd, seaborn as sns, torch
 import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
-import seaborn as sns
-import torch
 import torch.nn as nn
-from scipy.stats import f_oneway
-from sklearn.decomposition import PCA
-from sklearn.ensemble import RandomForestClassifier as SklearnRF
-from sklearn.metrics import (
-    accuracy_score,
-    confusion_matrix,
-    f1_score,
-    precision_recall_fscore_support,
-    precision_score,
-    recall_score,
-    roc_auc_score,
-    roc_curve,
-)
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score, roc_curve
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
-from sklearn.neighbors import KNeighborsClassifier as SklearnKNN
 from sklearn.preprocessing import LabelEncoder, StandardScaler, label_binarize
-from sklearn.svm import SVC as SklearnSVC
 
 warnings.filterwarnings("ignore")
-
-# === CẤU HÌNH CHẠY TOÀN CỤC ===
 SEED = 42
-RUN_FULL_CV_GRID = False   # Đổi thành True nếu muốn quét lại toàn bộ 117 cấu hình duy nhất 5-Fold CV (585 lượt fit)
-RUN_IMAGE_UPLOAD = False   # Đổi thành True trên Google Colab để tải ảnh hạt đậu thực tế lên dự đoán
+random.seed(SEED); np.random.seed(SEED); torch.manual_seed(SEED)
+if torch.cuda.is_available():
+    torch.cuda.manual_seed_all(SEED)
 
-def set_global_seed(seed: int = 42) -> None:
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-
-set_global_seed(SEED)
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-
-sns.set_theme(style="whitegrid", context="notebook")
-plt.rcParams.update({
-    "font.family": "DejaVu Sans",
-    "axes.unicode_minus": False,
-    "figure.facecolor": "white",
-    "axes.facecolor": "white",
-    "font.size": 11.0,
-    "axes.titlesize": 12.5,
-    "axes.labelsize": 11.0,
-})
-
 MODEL_ORDER = ["KNN", "SVM", "Random Forest", "MLP"]
-MODEL_COLORS = {
-    "KNN": "#3b82f6",
-    "SVM": "#10b981",
-    "Random Forest": "#8b5cf6",
-    "MLP": "#ef4444",
-}
-
-print(f"Environment   : {'Google Colab' if IN_COLAB else 'Local Jupyter'}")
-print(f"Python        : {sys.version.split()[0]}")
-print(f"PyTorch       : {torch.__version__} | Device: {DEVICE.upper()}")
-print(f"RUN_FULL_CV   : {RUN_FULL_CV_GRID} | Global Seed: {SEED}")
+MODEL_COLORS = {"KNN": "#3b82f6", "SVM": "#10b981", "Random Forest": "#8b5cf6", "MLP": "#ef4444"}
+sns.set_theme(style="whitegrid")
+plt.rcParams.update({"figure.facecolor": "white", "axes.facecolor": "white", "axes.unicode_minus": False})
+print(f"Môi trường: {'Google Colab' if IN_COLAB else 'Local'} | PyTorch {torch.__version__} ({DEVICE.upper()}) | Seed={SEED}")
 """
     )
 
     # ------------------------------------------------------------------
-    # Cell 2 & 3: Data Download, Integrity Audit & 10 Formula Verification
+    # Cell 2: Direct UCI Download + EDA (~45 lines)
     # ------------------------------------------------------------------
-    md(
-        """
-## 1. Tải dữ liệu chính thức UCI (ID: 602) & Khám phá dữ liệu (EDA)
-Notebook tự động ưu tiên nạp bản lưu cục bộ (nếu có), nếu không sẽ tải trực tiếp từ kho **UCI Machine Learning Repository** (qua thư viện `ucimlrepo` hoặc liên kết ZIP chính thức của UCI) để bảo đảm chạy độc lập hoàn toàn trên Google Colab.
-"""
-    )
-
+    md("## 1. Tải dữ liệu trực tiếp từ UCI (ID: 602) & Khám phá dữ liệu (EDA)")
     code(
         """
-EXPECTED_FEATURES = [
-    "Area", "Perimeter", "MajorAxisLength", "MinorAxisLength",
-    "AspectRation", "Eccentricity", "ConvexArea", "EquivDiameter",
-    "Extent", "Solidity", "roundness", "Compactness",
+FEATURES = [
+    "Area", "Perimeter", "MajorAxisLength", "MinorAxisLength", "AspectRation", "Eccentricity",
+    "ConvexArea", "EquivDiameter", "Extent", "Solidity", "roundness", "Compactness",
     "ShapeFactor1", "ShapeFactor2", "ShapeFactor3", "ShapeFactor4",
 ]
-TARGET_COL = "Class"
 
-
-def load_dry_bean_dataset() -> pd.DataFrame:
-    \"\"\"Load official UCI Dry Bean Dataset (ID 602) with automatic Colab download fallback.\"\"\"
-    local_candidates = [
-        Path("data/raw/Dry_Bean_Dataset.csv"),
-        Path("../data/raw/Dry_Bean_Dataset.csv"),
-        Path("/content/Dry_Bean_Dataset.csv"),
-    ]
-    for cand in local_candidates:
-        if cand.exists():
-            print(f"[Data] Loaded cached dataset from: {cand.resolve()}")
-            return pd.read_csv(cand)
-
-    # Try ucimlrepo first
+def load_uci_dry_bean() -> pd.DataFrame:
+    for p in (Path("/content/Dry_Bean_Dataset.csv"), Path("data/raw/Dry_Bean_Dataset.csv"), Path("../data/raw/Dry_Bean_Dataset.csv")):
+        if p.exists():
+            return pd.read_csv(p)
     try:
         from ucimlrepo import fetch_ucirepo
-        print("[Data] Fetching Dry Bean Dataset (ID=602) via ucimlrepo...")
         ds = fetch_ucirepo(id=602)
         df = pd.concat([ds.data.features, ds.data.targets], axis=1)
-        df.to_csv("Dry_Bean_Dataset.csv", index=False)
-        return df
-    except Exception as exc:
-        print(f"[Data] ucimlrepo unavailable ({exc}); downloading official UCI ZIP archive...")
-
-    # Direct fallback to official UCI archive ZIP
-    uci_url = "https://archive.ics.uci.edu/static/public/602/dry+bean+dataset.zip"
-    raw_bytes = urllib.request.urlopen(uci_url, timeout=60).read()
-    with zipfile.ZipFile(io.BytesIO(raw_bytes)) as zf:
-        xlsx_name = [n for n in zf.namelist() if n.lower().endswith(".xlsx")][0]
-        with zf.open(xlsx_name) as f:
-            df = pd.read_excel(f)
+    except Exception:
+        url = "https://archive.ics.uci.edu/static/public/602/dry+bean+dataset.zip"
+        with zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(url, timeout=60).read())) as zf:
+            xlsx = [n for n in zf.namelist() if n.lower().endswith(".xlsx")][0]
+            df = pd.read_excel(zf.open(xlsx))
     df.to_csv("Dry_Bean_Dataset.csv", index=False)
-    print(f"[Data] Downloaded & cached official UCI Excel ({xlsx_name}) -> Dry_Bean_Dataset.csv")
     return df
 
+raw_df = load_uci_dry_bean()
+counts = raw_df["Class"].value_counts().sort_index()
+sf2_err = np.max(np.abs(raw_df["ShapeFactor2"] - raw_df["Area"] / (raw_df["MajorAxisLength"] ** 3)))
+print(f"Kích thước gốc: {raw_df.shape[0]:,} mẫu × {raw_df.shape[1]} cột | Missing: {int(raw_df.isna().sum().sum())} | Trùng lặp: {int(raw_df.duplicated().sum())}")
+print(f"Mất cân bằng lớp: {counts.max()/counts.min():.2f}:1 ({counts.idxmax()}={counts.max():,} vs {counts.idxmin()}={counts.min():,}) | Kiểm chứng SF2=A/L³ err={sf2_err:.2e}")
 
-raw_df = load_dry_bean_dataset()
-assert list(raw_df.columns) == EXPECTED_FEATURES + [TARGET_COL], f"Unexpected schema: {list(raw_df.columns)}"
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 5.2))
+bars = ax1.bar(counts.index, counts.values, color=sns.color_palette("tab10", len(counts)), edgecolor="#1e293b")
+for b, v in zip(bars, counts.values):
+    ax1.text(b.get_x() + b.get_width()/2, v + 60, f"{v:,}\\n({100*v/len(raw_df):.1f}%)", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
+ax1.set_title("Phân bố 7 giống đậu (N = 13.611)", fontweight="bold"); ax1.set_ylim(0, counts.max()*1.22); ax1.tick_params(axis="x", rotation=20)
 
-# Kiểm định chất lượng dữ liệu
-n_rows, n_cols = raw_df.shape
-n_missing = int(raw_df.isna().sum().sum())
-n_exact_dup = int(raw_df.duplicated(keep="first").sum())
-dup_feat_groups = raw_df.groupby(EXPECTED_FEATURES)[TARGET_COL].nunique()
-n_conflict_dup = int((dup_feat_groups > 1).sum())
-class_counts = raw_df[TARGET_COL].value_counts().sort_index()
-imbalance_ratio = class_counts.max() / class_counts.min()
-
-print(f"Kích thước gốc        : {n_rows:,} mẫu × {n_cols} cột (16 đặc trưng + 1 nhãn)")
-print(f"Giá trị khuyết (NaN)  : {n_missing}")
-print(f"Bản ghi trùng lặp     : {n_exact_dup} (xung đột nhãn: {n_conflict_dup})")
-print(f"Tỷ lệ mất cân bằng    : {imbalance_ratio:.2f}:1 ({class_counts.idxmax()}={class_counts.max():,} vs {class_counts.idxmin()}={class_counts.min():,})")
-
-# Kiểm chứng số học trực tiếp 10 công thức hình học trên 13.611 mẫu UCI
-A, P = raw_df["Area"], raw_df["Perimeter"]
-L, l, C = raw_df["MajorAxisLength"], raw_df["MinorAxisLength"], raw_df["ConvexArea"]
-Ed = raw_df["EquivDiameter"]
-formula_checks = {
-    "AspectRation = L / l": np.max(np.abs(raw_df["AspectRation"] - L / l)),
-    "Eccentricity = sqrt(1-(l/L)^2)": np.max(np.abs(raw_df["Eccentricity"] - np.sqrt(np.clip(1.0 - (l / L) ** 2, 0, None)))),
-    "EquivDiameter = sqrt(4A/pi)": np.max(np.abs(Ed - np.sqrt(4.0 * A / np.pi))),
-    "Solidity = A / C": np.max(np.abs(raw_df["Solidity"] - A / C)),
-    "roundness = 4*pi*A / P^2": np.max(np.abs(raw_df["roundness"] - (4.0 * np.pi * A) / (P ** 2))),
-    "Compactness = Ed / L": np.max(np.abs(raw_df["Compactness"] - Ed / L)),
-    "ShapeFactor1 = L / A": np.max(np.abs(raw_df["ShapeFactor1"] - L / A)),
-    "ShapeFactor2 = A / L^3 (thực chứng)": np.max(np.abs(raw_df["ShapeFactor2"] - A / (L ** 3))),
-    "ShapeFactor3 = 4A / (pi*L^2)": np.max(np.abs(raw_df["ShapeFactor3"] - (4.0 * A) / (np.pi * L * L))),
-    "ShapeFactor4 = 4A / (pi*L*l)": np.max(np.abs(raw_df["ShapeFactor4"] - (4.0 * A) / (np.pi * L * l))),
-}
-print("\\nKiểm chứng số học 10 công thức hình học (Max Absolute Error):")
-for fname, err in formula_checks.items():
-    print(f"  - {fname:<36s}: {err:.2e}")
+corr = raw_df[FEATURES].corr()
+sns.heatmap(corr, mask=np.triu(np.ones_like(corr, dtype=bool), 1), cmap="RdBu_r", center=0, vmin=-1, vmax=1, ax=ax2, cbar_kws={"shrink": 0.8})
+ax2.set_title("Ma trận tương quan Pearson (16 đặc trưng)", fontweight="bold")
+plt.tight_layout(); plt.show()
 """
     )
 
     # ------------------------------------------------------------------
-    # Cell 4: EDA Charts
+    # Cell 3: Leak-Free Preprocessing (~30 lines)
     # ------------------------------------------------------------------
+    md("## 2. Tiền xử lý dữ liệu & Đảm bảo chống Data Leakage")
     code(
         """
-# Trực quan hóa EDA: Phân bố lớp, Ma trận tương quan Pearson & PCA 2D
-classes_sorted = sorted(raw_df[TARGET_COL].unique().tolist())
-palette = dict(zip(classes_sorted, sns.color_palette("tab10", n_colors=len(classes_sorted))))
+clean_df = raw_df.drop_duplicates(keep="first").reset_index(drop=True)
+X_all = clean_df[FEATURES].to_numpy(dtype=np.float64)
+le = LabelEncoder()
+y_all = le.fit_transform(clean_df["Class"].astype(str).to_numpy())
+CLASS_NAMES = list(le.classes_)
 
-fig, axes = plt.subplots(1, 2, figsize=(15, 5.4))
+# Chia phân tầng 80% Train / 20% Test độc lập (seed=42)
+tr_idx, te_idx = next(StratifiedShuffleSplit(n_splits=1, test_size=0.20, random_state=SEED).split(X_all, y_all))
+X_tr_raw, y_tr = X_all[tr_idx], y_all[tr_idx]
+X_te_raw, y_te = X_all[te_idx], y_all[te_idx]
 
-# 1. Phân bố 7 giống đậu
-counts = raw_df[TARGET_COL].value_counts().reindex(classes_sorted)
-bars = axes[0].bar(counts.index, counts.values, color=[palette[c] for c in counts.index], edgecolor="#1e293b")
-for bar, cnt in zip(bars, counts.values):
-    axes[0].text(
-        bar.get_x() + bar.get_width() / 2,
-        cnt + 60,
-        f"{cnt:,}\\n({100*cnt/len(raw_df):.1f}%)",
-        ha="center", va="bottom", fontsize=9.0, fontweight="bold",
-    )
-axes[0].set_title("Phân bố số lượng mẫu theo 7 giống đậu (N = 13.611)", fontweight="bold")
-axes[0].set_ylabel("Số lượng hạt đậu")
-axes[0].set_ylim(0, counts.max() * 1.22)
-axes[0].tick_params(axis="x", rotation=20)
-axes[0].grid(axis="y", linestyle="--", alpha=0.5)
+# StandardScaler CHỈ fit trên tập Train (dùng cho KNN, SVM, MLP; Random Forest dùng dữ liệu gốc)
+scaler = StandardScaler()
+X_tr_sc = scaler.fit_transform(X_tr_raw)
+X_te_sc = scaler.transform(X_te_raw)
 
-# 2. PCA 2D (chuẩn hóa tạm cho mục đích trực quan EDA)
-X_eda_std = StandardScaler().fit_transform(raw_df[EXPECTED_FEATURES].values)
-pca2 = PCA(n_components=2, random_state=SEED)
-X_pca2 = pca2.fit_transform(X_eda_std)
-var_ratio = pca2.explained_variance_ratio_
-sample_idx = np.random.default_rng(SEED).choice(len(raw_df), size=min(4500, len(raw_df)), replace=False)
-for cls in classes_sorted:
-    mask = (raw_df[TARGET_COL].values[sample_idx] == cls)
-    axes[1].scatter(X_pca2[sample_idx][mask, 0], X_pca2[sample_idx][mask, 1], s=11, alpha=0.55, label=cls, color=palette[cls])
-axes[1].set_title(f"PCA 2D (Phương sai giữ lại: {100*var_ratio.sum():.2f}%)", fontweight="bold")
-axes[1].set_xlabel(f"PC1 ({100*var_ratio[0]:.2f}%)")
-axes[1].set_ylabel(f"PC2 ({100*var_ratio[1]:.2f}%)")
-axes[1].legend(title="Giống đậu", markerscale=1.8, fontsize=8.5, ncol=2)
-plt.tight_layout()
-plt.show()
-
-# 3. Ma trận tương quan Pearson giữa 16 đặc trưng
-fig, ax = plt.subplots(figsize=(11.0, 9.2))
-corr = raw_df[EXPECTED_FEATURES].corr()
-mask = np.triu(np.ones_like(corr, dtype=bool), k=1)
-sns.heatmap(corr, mask=mask, annot=True, fmt=".2f", cmap="RdBu_r", center=0.0, vmin=-1, vmax=1,
-            square=True, linewidths=0.5, annot_kws={"size": 8.2}, ax=ax)
-ax.set_title("Ma trận tương quan Pearson giữa 16 đặc trưng hình dạng", fontweight="bold", pad=12)
-plt.tight_layout()
-plt.show()
-"""
-    )
-
-    # ------------------------------------------------------------------
-    # Cell 5 & 6: Leak-Free DataPreprocessor
-    # ------------------------------------------------------------------
-    md(
-        """
-## 2. Tiền xử lý dữ liệu và Đảm bảo chống rò rỉ dữ liệu (Data Leakage)
-Quy trình `DataPreprocessor` thực hiện nghiêm ngặt 5 bước:
-1. Loại bỏ **68 bản ghi trùng lặp hoàn toàn** trước khi chia tập (`13.611 → 13.543` mẫu duy nhất).
-2. Mã hóa 7 nhãn giống đậu theo thứ tự bảng chữ cái (`0..6`).
-3. Chia tập **Stratified 80/20** (`10.834` Train / `2.709` Test, `seed=42`) — tập Test được niêm phong hoàn toàn độc lập.
-4. Tạo cố định **5 phân vùng Stratified 5-Fold CV** dùng chung cho cả 4 mô hình.
-5. `StandardScaler` chỉ `fit` duy nhất trên tập Train (hoặc phần train của từng fold trong CV), áp dụng cho **KNN, SVM, MLP**; còn **Random Forest** dùng đặc trưng gốc (bất biến đơn điệu).
-"""
-    )
-
-    code(
-        """
-class DataPreprocessor:
-    \"\"\"Leak-free preprocessing pipeline matching src/preprocessing/pipeline.py.\"\"\"
-
-    def __init__(self, feature_cols: List[str], target_col: str = "Class",
-                 test_size: float = 0.20, n_splits: int = 5, random_seed: int = 42) -> None:
-        self.feature_cols = list(feature_cols)
-        self.target_col = target_col
-        self.test_size = float(test_size)
-        self.n_splits = int(n_splits)
-        self.random_seed = int(random_seed)
-        self.label_encoder = LabelEncoder()
-        self.scaler = StandardScaler()
-        self.train_medians_: Optional[np.ndarray] = None
-        self.classes_: List[str] = []
-        self.is_fitted_: bool = False
-
-    def fit_split(self, df: pd.DataFrame) -> Dict[str, Any]:
-        clean_df = df.drop_duplicates(keep="first").reset_index(drop=True)
-        X_all = clean_df[self.feature_cols].to_numpy(dtype=np.float64)
-        y_all = self.label_encoder.fit_transform(clean_df[self.target_col].astype(str).to_numpy())
-        self.classes_ = [str(c) for c in self.label_encoder.classes_]
-
-        sss = StratifiedShuffleSplit(n_splits=1, test_size=self.test_size, random_state=self.random_seed)
-        train_idx, test_idx = next(sss.split(X_all, y_all))
-
-        X_train_raw, y_train = X_all[train_idx].copy(), y_all[train_idx].copy()
-        X_test_raw, y_test = X_all[test_idx].copy(), y_all[test_idx].copy()
-
-        # Median imputation fitted strictly on Train
-        self.train_medians_ = np.nanmedian(X_train_raw, axis=0)
-        for arr in (X_train_raw, X_test_raw):
-            if np.isnan(arr).any():
-                inds = np.where(np.isnan(arr))
-                arr[inds] = np.take(self.train_medians_, inds[1])
-
-        # StandardScaler fitted strictly on Train
-        X_train_scaled = self.scaler.fit_transform(X_train_raw)
-        X_test_scaled = self.scaler.transform(X_test_raw)
-        self.is_fitted_ = True
-
-        # Fixed Stratified 5-Fold CV splits with per-fold fresh StandardScaler
-        skf = StratifiedKFold(n_splits=self.n_splits, shuffle=True, random_state=self.random_seed)
-        fold_data = []
-        for tr_i, va_i in skf.split(X_train_raw, y_train):
-            sc_f = StandardScaler()
-            X_tr_r, X_va_r = X_train_raw[tr_i], X_train_raw[va_i]
-            fold_data.append({
-                "X_tr_raw": X_tr_r,
-                "X_va_raw": X_va_r,
-                "X_tr_scaled": sc_f.fit_transform(X_tr_r),
-                "X_va_scaled": sc_f.transform(X_va_r),
-                "y_tr": y_train[tr_i],
-                "y_va": y_train[va_i],
-            })
-
-        return {
-            "X_train_raw": X_train_raw,
-            "X_test_raw": X_test_raw,
-            "X_train_scaled": X_train_scaled,
-            "X_test_scaled": X_test_scaled,
-            "y_train": y_train,
-            "y_test": y_test,
-            "fold_data": fold_data,
-            "class_names": self.classes_,
-        }
-
-    def transform_features(self, X: np.ndarray, scale: bool = True) -> np.ndarray:
-        if not self.is_fitted_:
-            raise RuntimeError("DataPreprocessor must be fitted before transform_features.")
-        X_arr = np.asarray(X, dtype=np.float64).copy()
-        if np.isnan(X_arr).any() and self.train_medians_ is not None:
-            inds = np.where(np.isnan(X_arr))
-            X_arr[inds] = np.take(self.train_medians_, inds[1])
-        return self.scaler.transform(X_arr) if scale else X_arr
-
-
-preprocessor = DataPreprocessor(EXPECTED_FEATURES, TARGET_COL, test_size=0.20, n_splits=5, random_seed=SEED)
-data_bundle = preprocessor.fit_split(raw_df)
-
-X_train_raw = data_bundle["X_train_raw"]
-X_test_raw = data_bundle["X_test_raw"]
-X_train_scaled = data_bundle["X_train_scaled"]
-X_test_scaled = data_bundle["X_test_scaled"]
-y_train = data_bundle["y_train"]
-y_test = data_bundle["y_test"]
-fold_data = data_bundle["fold_data"]
-CLASS_NAMES = data_bundle["class_names"]
-
-print(f"Sau khử trùng lặp : {len(y_train) + len(y_test):,} mẫu duy nhất")
-print(f"Tập Train (80%)   : {X_train_raw.shape} | Tập Test độc lập (20%): {X_test_raw.shape}")
-print(f"7 lớp mã hóa      : {dict(enumerate(CLASS_NAMES))}")
-print(f"5-Fold CV         : {len(fold_data)} folds (mỗi fold train={len(fold_data[0]['y_tr']):,}, val={len(fold_data[0]['y_va']):,})")
-"""
-    )
-
-    # ------------------------------------------------------------------
-    # Cell 7..11: Full Verbatim Source Code of Base + 4 Models
-    # ------------------------------------------------------------------
-    md(
-        """
-## 3. Mã nguồn đầy đủ của 4 mô hình (KNN, SVM, Random Forest, MLP)
-Toàn bộ mã nguồn chuẩn từ thư mục `src/algorithms/` được tích hợp trực tiếp bên dưới để chạy độc lập hoàn toàn trên Google Colab:
-- **Mô hình 1 — `CustomKNNClassifier`** (`src/algorithms/knn.py`)
-- **Mô hình 2 — `BinarySVM` & `CustomSVMClassifier`** (`src/algorithms/svm.py`)
-- **Mô hình 3 — `CustomRandomForestClassifier`** (`src/algorithms/random_forest.py`, sử dụng lớp cây CART nội bộ `CustomDecisionTreeClassifier` làm bộ học cơ sở bên trong rừng)
-- **Mô hình 4 — `BeanMLPNet` & `BeanMLPClassifier`** (`src/algorithms/mlp.py`, PyTorch hỗ trợ GPU/CPU)
-"""
-    )
-
-    code(
-        "# === Giao diện nền BaseClassifier (src/algorithms/base.py) & Mô hình 1: CustomKNNClassifier (src/algorithms/knn.py) ===\n\n"
-        + read_clean_module("src/algorithms/base.py")
-        + "\n\n\n"
-        + read_clean_module("src/algorithms/knn.py")
-        + "\n\nprint('Loaded BaseClassifier & CustomKNNClassifier successfully.')"
-    )
-
-    code(
-        "# === Mô hình 2: Support Vector Machine tự cài đặt — SMO Dual WSS2 + LRU Kernel Cache + OvR (src/algorithms/svm.py) ===\n\n"
-        + read_clean_module("src/algorithms/svm.py")
-        + "\n\nprint('Loaded BinarySVM & CustomSVMClassifier successfully.')"
-    )
-
-    code(
-        "# === Mô hình 3: Random Forest tự cài đặt (Bootstrap, Feature Subsampling, OOB, MDI) ===\n"
-        "# Lưu ý: CustomDecisionTreeClassifier chỉ đóng vai trò bộ học cơ sở (base learner) nội bộ bên trong Random Forest.\n\n"
-        + read_clean_module("src/algorithms/decision_tree.py")
-        + "\n\n\n"
-        + read_clean_module("src/algorithms/random_forest.py")
-        + "\n\nprint('Loaded CustomRandomForestClassifier (with internal CART base learner) successfully.')"
-    )
-
-    code(
-        "# === Mô hình 4: Deep Learning Multi-Layer Perceptron với PyTorch (src/algorithms/mlp.py) ===\n\n"
-        + read_clean_module("src/algorithms/mlp.py")
-        + "\n\nprint('Loaded BeanMLPNet & BeanMLPClassifier successfully.')"
-    )
-
-    # ------------------------------------------------------------------
-    # Cell 12 & 13: Sklearn Verification (3 from-scratch ML models)
-    # ------------------------------------------------------------------
-    md(
-        """
-## 4. Kiểm chứng độ đúng đắn của 3 thuật toán tự cài đặt với Scikit-learn
-Đối chiếu trực tiếp **KNN**, **SVM (RBF OvR)** và **Random Forest** tự cài đặt bằng NumPy với triển khai chuẩn của **Scikit-learn** trên cùng phân vùng `Fold 0` (tập Test vẫn được giữ kín hoàn toàn).
-"""
-    )
-
-    code(
-        """
-fd0 = fold_data[0]
-verif_specs = [
-    (
-        "KNN (k=7, euclidean, distance)",
-        CustomKNNClassifier(n_neighbors=7, metric="euclidean", weights="distance"),
-        SklearnKNN(n_neighbors=7, metric="euclidean", weights="distance"),
-        True,
-    ),
-    (
-        "SVM (RBF, C=1.0, gamma=scale, OvR)",
-        CustomSVMClassifier(C=1.0, kernel="rbf", gamma="scale", max_iter=2000, tol=1e-3, n_jobs=4),
-        SklearnSVC(C=1.0, kernel="rbf", gamma="scale", decision_function_shape="ovr"),
-        True,
-    ),
-    (
-        "Random Forest (n=50, max_depth=15, sqrt)",
-        CustomRandomForestClassifier(n_estimators=50, criterion="gini", max_depth=15, max_features="sqrt", random_state=SEED, n_jobs=4),
-        SklearnRF(n_estimators=50, criterion="gini", max_depth=15, max_features="sqrt", random_state=SEED, n_jobs=4),
-        False,
-    ),
-]
-
-verif_rows = []
-for label, custom_clf, sk_clf, use_sc in verif_specs:
-    Xtr = fd0["X_tr_scaled"] if use_sc else fd0["X_tr_raw"]
-    Xva = fd0["X_va_scaled"] if use_sc else fd0["X_va_raw"]
-    ytr, yva = fd0["y_tr"], fd0["y_va"]
-
-    t0 = time.perf_counter()
-    custom_clf.fit(Xtr, ytr)
-    y_c = custom_clf.predict(Xva)
-    tc = time.perf_counter() - t0
-
-    t0 = time.perf_counter()
-    sk_clf.fit(Xtr, ytr)
-    y_s = sk_clf.predict(Xva)
-    ts = time.perf_counter() - t0
-
-    verif_rows.append({
-        "Thuật toán kiểm chứng": label,
-        "Custom Acc (%)": round(accuracy_score(yva, y_c) * 100, 2),
-        "Sklearn Acc (%)": round(accuracy_score(yva, y_s) * 100, 2),
-        "Custom F1 (%)": round(f1_score(yva, y_c, average="macro") * 100, 2),
-        "Sklearn F1 (%)": round(f1_score(yva, y_s, average="macro") * 100, 2),
-        "Trùng khớp (%)": round(float(np.mean(y_c == y_s)) * 100, 2),
-        "Custom (s)": round(tc, 2),
-        "Sklearn (s)": round(ts, 2),
+# Tạo cố định 5 phân vùng Stratified 5-Fold CV với StandardScaler fit riêng trong từng fold
+fold_data = []
+for f_tr, f_va in StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED).split(X_tr_raw, y_tr):
+    sc_f = StandardScaler()
+    fold_data.append({
+        "X_tr_raw": X_tr_raw[f_tr], "X_va_raw": X_tr_raw[f_va],
+        "X_tr_sc": sc_f.fit_transform(X_tr_raw[f_tr]), "X_va_sc": sc_f.transform(X_tr_raw[f_va]),
+        "y_tr": y_tr[f_tr], "y_va": y_tr[f_va],
     })
-
-verif_df = pd.DataFrame(verif_rows)
-display(verif_df)
+print(f"Sau khử trùng lặp: {len(clean_df):,} mẫu | Train: {X_tr_raw.shape} | Test độc lập: {X_te_raw.shape} | 7 lớp: {CLASS_NAMES}")
 """
     )
 
     # ------------------------------------------------------------------
-    # Cell 14 & 15: 5-Fold Stratified CV + Baseline vs Tuned Test Evaluation
+    # Cell 4: Model 1 — CustomKNN (NumPy, ~35 lines)
     # ------------------------------------------------------------------
-    md(
-        """
-## 5. Thực nghiệm 5-Fold Stratified CV & Đánh giá 4 mô hình trên tập Test độc lập (`N = 2.709`)
-- Các độ đo thống nhất: **Accuracy**, **Precision Macro**, **Recall Macro**, **Macro-F1** *(ưu tiên do mất cân bằng lớp 6,79:1)*, **Weighted-F1**, **ROC-AUC (OvR)**, thời gian huấn luyện, độ trễ suy luận (`ms/mẫu`) và dung lượng tệp mô hình công bằng (**Model Size MB**).
-- Khi `RUN_FULL_CV_GRID = False` *(mặc định trên Colab)*: notebook chạy **5-Fold Stratified CV trực tiếp** trên bộ siêu tham số tối ưu đã chọn từ lưới **117 cấu hình duy nhất** (`KNN 35 + SVM 33 + RF 26 + MLP 23`), sau đó huấn luyện và đánh giá cả **Baseline** lẫn **Tuned** trên tập Test độc lập (`N = 2.709`).
-- Khi `RUN_FULL_CV_GRID = True`: notebook thực thi đầy đủ toàn bộ lưới tìm kiếm siêu tham số 5-Fold CV ngay trên Colab.
-"""
-    )
-
+    md("## 3. Tự cài đặt gọn 4 mô hình: KNN, SVM, Random Forest (NumPy) & MLP (PyTorch)")
     code(
         """
-def measure_model_size_mb(model: Any) -> float:
-    \"\"\"Measure exact serialized artifact size in MB fairly across NumPy/joblib and PyTorch models.\"\"\"
-    with tempfile.TemporaryDirectory() as tmpdir:
-        p = Path(tmpdir) / ("model.pt" if hasattr(model, "net_") else "model.joblib")
-        model.save(p)
-        return float(p.stat().st_size / (1024.0 * 1024.0))
+# === MÔ HÌNH 1: K-Nearest Neighbors (tự cài đặt bằng NumPy) ===
+class CustomKNN:
+    def __init__(self, n_neighbors=21, metric="euclidean", weights="distance", chunk_size=512):
+        self.k, self.metric, self.weights, self.chunk_size = n_neighbors, metric, weights, chunk_size
 
+    def fit(self, X, y):
+        self.X_train_ = np.asarray(X, dtype=np.float64)
+        self.y_train_ = np.asarray(y, dtype=np.int64)
+        self.n_classes_ = int(np.max(self.y_train_) + 1)
+        self._x_sq_ = np.sum(self.X_train_ ** 2, axis=1)
+        return self
 
-def compute_classification_metrics(
-    y_true: np.ndarray,
-    y_pred: np.ndarray,
-    y_score: Optional[np.ndarray],
-    class_names: List[str],
-    train_time_sec: float,
-    inference_time_sec: float,
-    model_size_mb: float,
-) -> Dict[str, Any]:
-    labels = list(range(len(class_names)))
-    p_cls, r_cls, f_cls, s_cls = precision_recall_fscore_support(y_true, y_pred, labels=labels, zero_division=0)
-    per_class = {
-        cname: {
-            "precision": float(p_cls[i]),
-            "recall": float(r_cls[i]),
-            "f1_score": float(f_cls[i]),
-            "support": int(s_cls[i]),
-        }
-        for i, cname in enumerate(class_names)
-    }
-    cm = confusion_matrix(y_true, y_pred, labels=labels)
-    cm_norm = np.divide(cm.astype(float), cm.sum(axis=1, keepdims=True), out=np.zeros_like(cm, dtype=float), where=cm.sum(axis=1, keepdims=True) > 0)
+    def predict_proba(self, X):
+        X = np.asarray(X, dtype=np.float64)
+        probs = np.zeros((len(X), self.n_classes_), dtype=np.float64)
+        for s in range(0, len(X), self.chunk_size):
+            Xb = X[s:s + self.chunk_size]
+            if self.metric == "euclidean":
+                d2 = np.maximum(np.sum(Xb ** 2, axis=1, keepdims=True) + self._x_sq_[None, :] - 2.0 * (Xb @ self.X_train_.T), 0.0)
+                D = np.sqrt(d2)
+            else:
+                D = np.sum(np.abs(Xb[:, None, :] - self.X_train_[None, :, :]), axis=2)
+            idx = np.argpartition(D, self.k - 1, axis=1)[:, :self.k]
+            rows = np.arange(len(Xb))[:, None]
+            d_k, y_k = D[rows, idx], self.y_train_[idx]
+            for i in range(len(Xb)):
+                if self.weights == "distance":
+                    w = np.where(d_k[i] <= 1e-12, 1.0, 1.0 / np.maximum(d_k[i], 1e-12)) if np.any(d_k[i] <= 1e-12) else 1.0 / d_k[i]
+                    if np.any(d_k[i] <= 1e-12):
+                        w = (d_k[i] <= 1e-12).astype(float)
+                else:
+                    w = np.ones(self.k)
+                scores = np.bincount(y_k[i], weights=w, minlength=self.n_classes_)
+                probs[s + i] = scores / max(scores.sum(), 1e-12)
+        return probs
 
-    roc_auc_macro = None
-    roc_curves = {}
-    if y_score is not None:
-        y_bin = label_binarize(y_true, classes=labels)
-        roc_auc_macro = float(roc_auc_score(y_bin, y_score, average="macro", multi_class="ovr"))
-        for i, cname in enumerate(class_names):
-            fpr, tpr, _ = roc_curve(y_bin[:, i], y_score[:, i])
-            roc_curves[cname] = {"fpr": fpr, "tpr": tpr, "auc": float(roc_auc_score(y_bin[:, i], y_score[:, i]))}
+    def predict(self, X):
+        return np.argmax(self.predict_proba(X), axis=1)
 
-    return {
-        "accuracy": float(accuracy_score(y_true, y_pred)),
-        "precision_macro": float(precision_score(y_true, y_pred, average="macro", zero_division=0)),
-        "recall_macro": float(recall_score(y_true, y_pred, average="macro", zero_division=0)),
-        "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
-        "weighted_f1": float(f1_score(y_true, y_pred, average="weighted", zero_division=0)),
-        "roc_auc_ovr_macro": roc_auc_macro,
-        "roc_curves": roc_curves,
-        "per_class": per_class,
-        "confusion_matrix": cm,
-        "confusion_matrix_normalized": cm_norm,
-        "train_time_sec": float(train_time_sec),
-        "inference_time_sec": float(inference_time_sec),
-        "inference_ms_per_sample": float(1000.0 * inference_time_sec / max(1, len(y_true))),
-        "model_size_mb": float(model_size_mb),
-    }
+print("Sẵn sàng Mô hình 1: CustomKNN")
+"""
+    )
 
+    # ------------------------------------------------------------------
+    # Cell 5: Model 2 — CustomSVM (NumPy SMO WSS2 + LRU Cache + OvR, ~90 lines)
+    # ------------------------------------------------------------------
+    code(
+        """
+# === MÔ HÌNH 2: Support Vector Machine — SMO bậc hai WSS2 + LRU Cache + OvR 7 lớp (NumPy) ===
+class BinarySVM:
+    def __init__(self, C=10.0, kernel="rbf", gamma="scale", max_iter=15000, tol=1e-3, cache_size=4096):
+        self.C, self.kernel, self.gamma, self.max_iter, self.tol, self.cache_size = C, kernel, gamma, max_iter, tol, cache_size
 
-def run_5fold_cv(builder: Callable[[Dict[str, Any]], Any], params: Dict[str, Any], use_scaled: bool) -> Dict[str, float]:
-    accs, f1s = [], []
-    for fold_i, fd in enumerate(fold_data):
-        Xtr = fd["X_tr_scaled"] if use_scaled else fd["X_tr_raw"]
-        Xva = fd["X_va_scaled"] if use_scaled else fd["X_va_raw"]
-        pf = dict(params)
-        if "random_state" in pf and pf["random_state"] is not None:
-            pf["random_state"] = SEED + fold_i
-        clf = builder(pf)
-        clf.fit(Xtr, fd["y_tr"])
-        yp = clf.predict(Xva)
-        accs.append(float(accuracy_score(fd["y_va"], yp)))
-        f1s.append(float(f1_score(fd["y_va"], yp, average="macro", zero_division=0)))
-    return {
-        "cv_acc_mean": float(np.mean(accs)),
-        "cv_acc_std": float(np.std(accs)),
-        "cv_macro_f1_mean": float(np.mean(f1s)),
-        "cv_macro_f1_std": float(np.std(f1s)),
-    }
+    def _k_row(self, X, x_sq, idx, cache):
+        if idx in cache:
+            cache.move_to_end(idx)
+            return cache[idx]
+        if self.kernel == "rbf":
+            row = np.exp(-self.gamma_ * np.maximum(x_sq[idx] + x_sq - 2.0 * (X @ X[idx]), 0.0))
+        else:
+            row = X @ X[idx]
+        cache[idx] = row
+        if len(cache) > self.cache_size:
+            cache.popitem(last=False)
+        return row
 
+    def fit(self, X, y_bin):
+        X = np.asarray(X, dtype=np.float64)
+        y = np.where(np.asarray(y_bin) > 0, 1.0, -1.0)
+        n, d = X.shape
+        self.gamma_ = 1.0 / (d * max(float(np.var(X)), 1e-12)) if self.gamma == "scale" else float(self.gamma)
+        x_sq = np.sum(X ** 2, axis=1)
+        K_diag = np.ones(n) if self.kernel == "rbf" else x_sq
+        alpha, G, cache, eps, tau = np.zeros(n), -np.ones(n), OrderedDict(), 1e-12, 1e-12
+        self.converged_ = False
 
-# Bộ siêu tham số cơ sở (Baseline) và tối ưu (Tuned từ 117 cấu hình duy nhất 5-Fold Stratified CV)
-BASELINE_CONFIGS = {
-    "KNN": {"n_neighbors": 5, "metric": "euclidean", "weights": "uniform"},
-    "SVM": {"C": 1.0, "kernel": "rbf", "gamma": "scale", "degree": 3, "coef0": 1.0, "max_iter": 6000, "tol": 1e-3, "n_jobs": 4},
-    "Random Forest": {"n_estimators": 50, "criterion": "gini", "max_depth": None, "max_features": "sqrt", "min_samples_split": 2, "min_samples_leaf": 1, "n_jobs": 4, "random_state": SEED},
-    "MLP": {"input_dim": 16, "hidden_dims": [128, 64, 32], "num_classes": 7, "activation": "relu", "dropout": 0.2, "lr": 0.001, "batch_size": 64, "epochs": 100, "optimizer": "adam", "weight_decay": 0.0, "patience": 15, "random_state": SEED, "device": DEVICE},
+        for _ in range(self.max_iter):
+            neg_yG = -y * G
+            I_up = ((y > 0) & (alpha < self.C - eps)) | ((y < 0) & (alpha > eps))
+            I_low = ((y > 0) & (alpha > eps)) | ((y < 0) & (alpha < self.C - eps))
+            if not (np.any(I_up) and np.any(I_low)):
+                self.converged_ = True; break
+            i = int(np.argmax(np.where(I_up, neg_yG, -np.inf)))
+            G_max, G_min = float(neg_yG[i]), float(np.min(np.where(I_low, neg_yG, np.inf)))
+            if G_max - G_min <= self.tol:
+                self.converged_ = True; break
+
+            K_i = self._k_row(X, x_sq, i, cache)
+            b_vec = G_max - neg_yG
+            a_vec = np.maximum(K_diag[i] + K_diag - 2.0 * K_i, tau)
+            j = int(np.argmax(np.where(I_low & (b_vec > 0.0), (b_vec * b_vec) / a_vec, -1.0)))
+            if b_vec[j] <= 0.0:
+                self.converged_ = True; break
+
+            K_j = self._k_row(X, x_sq, j, cache)
+            cap_i = (self.C - alpha[i]) if y[i] > 0 else alpha[i]
+            cap_j = alpha[j] if y[j] > 0 else (self.C - alpha[j])
+            delta = min((neg_yG[i] - neg_yG[j]) / max(K_diag[i] + K_diag[j] - 2.0 * K_i[j], tau), cap_i, cap_j)
+            if delta <= 1e-15:
+                break
+            alpha[i] += y[i] * delta; alpha[j] -= y[j] * delta
+            G += delta * y * (K_i - K_j)
+
+        free = (alpha > 1e-7) & (alpha < self.C - 1e-7)
+        if np.any(free):
+            self.b_ = float(np.mean(-y[free] * G[free]))
+        else:
+            neg_yG = -y * G
+            I_up = ((y > 0) & (alpha < self.C - eps)) | ((y < 0) & (alpha > eps))
+            I_low = ((y > 0) & (alpha > eps)) | ((y < 0) & (alpha < self.C - eps))
+            self.b_ = 0.5 * (float(np.max(neg_yG[I_up])) + float(np.min(neg_yG[I_low])))
+        sv = alpha > 1e-7
+        self.sv_X_, self.sv_coef_, self.sv_sq_ = X[sv].copy(), (alpha[sv] * y[sv]).copy(), np.sum(X[sv] ** 2, axis=1)
+        return self
+
+    def decision_function(self, X):
+        X = np.asarray(X, dtype=np.float64)
+        if self.kernel == "rbf":
+            K = np.exp(-self.gamma_ * np.maximum(np.sum(X ** 2, axis=1, keepdims=True) + self.sv_sq_[None, :] - 2.0 * (X @ self.sv_X_.T), 0.0))
+        else:
+            K = X @ self.sv_X_.T
+        return K @ self.sv_coef_ + self.b_
+
+class CustomSVM:
+    def __init__(self, C=10.0, kernel="rbf", gamma="scale", max_iter=15000, tol=1e-3, n_jobs=4):
+        self.C, self.kernel, self.gamma, self.max_iter, self.tol, self.n_jobs = C, kernel, gamma, max_iter, tol, n_jobs
+
+    def fit(self, X, y):
+        X, y = np.asarray(X, dtype=np.float64), np.asarray(y, dtype=np.int64)
+        self.n_classes_ = int(np.max(y) + 1)
+        def _train(c):
+            return BinarySVM(self.C, self.kernel, self.gamma, self.max_iter, self.tol).fit(X, np.where(y == c, 1.0, -1.0))
+        with ThreadPoolExecutor(max_workers=min(self.n_jobs, self.n_classes_)) as ex:
+            self.estimators_ = list(ex.map(_train, range(self.n_classes_)))
+        return self
+
+    def decision_function(self, X):
+        return np.column_stack([m.decision_function(X) for m in self.estimators_])
+
+    def predict_proba(self, X):
+        s = self.decision_function(X)
+        e = np.exp(s - np.max(s, axis=1, keepdims=True))
+        return e / np.sum(e, axis=1, keepdims=True)
+
+    def predict(self, X):
+        return np.argmax(self.decision_function(X), axis=1)
+
+print("Sẵn sàng Mô hình 2: CustomSVM (SMO WSS2 OvR)")
+"""
+    )
+
+    # ------------------------------------------------------------------
+    # Cell 6: Model 3 — CustomRandomForest (with compact internal CART base learner, ~90 lines)
+    # ------------------------------------------------------------------
+    code(
+        """
+# === MÔ HÌNH 3: Random Forest tự cài đặt (bộ học cơ sở CART nội bộ, Bootstrap, OOB, MDI) ===
+class _CARTTree:
+    \"\"\"Bộ học cơ sở cây CART nội bộ cho Random Forest (vector hóa tìm ngưỡng Gini/Entropy).\"\"\"
+    def __init__(self, criterion="entropy", max_depth=20, max_features=8, min_samples_split=2, min_samples_leaf=1, seed=42):
+        self.criterion, self.max_depth, self.max_features = criterion, max_depth, max_features
+        self.min_split, self.min_leaf, self.seed = min_samples_split, min_samples_leaf, seed
+
+    def _impurity(self, counts):
+        total = np.sum(counts, axis=-1, keepdims=True)
+        p = np.divide(counts, total, out=np.zeros_like(counts, dtype=float), where=total > 0)
+        if self.criterion == "entropy":
+            return -np.sum(np.where(p > 0, p * np.log2(np.maximum(p, 1e-15)), 0.0), axis=-1)
+        return 1.0 - np.sum(p * p, axis=-1)
+
+    def _best_split(self, X, y, n_cls, rng):
+        n, d = X.shape
+        m = int(np.sqrt(d)) if self.max_features == "sqrt" else min(d, int(self.max_features))
+        feats = rng.choice(d, size=m, replace=False) if m < d else np.arange(d)
+        p_counts = np.bincount(y, minlength=n_cls).astype(float)
+        p_imp = float(self._impurity(p_counts))
+        best = (0.0, None, None)
+        idx_all = np.arange(n)
+        size_ok = (np.arange(1, n) >= self.min_leaf) & (np.arange(n - 1, 0, -1) >= self.min_leaf)
+
+        for f in feats:
+            order = np.argsort(X[:, f], kind="mergesort")
+            xs, ys = X[order, f], y[order]
+            valid = np.flatnonzero((xs[:-1] != xs[1:]) & size_ok)
+            if len(valid) == 0:
+                continue
+            oh = np.zeros((n, n_cls), dtype=float); oh[idx_all, ys] = 1.0
+            lc = np.cumsum(oh, axis=0)[:-1][valid]
+            rc = p_counts[None, :] - lc
+            nl = (valid + 1).astype(float); nr = n - nl
+            gains = p_imp - (nl / n) * self._impurity(lc) - (nr / n) * self._impurity(rc)
+            bi = int(np.argmax(gains))
+            if gains[bi] > best[0] + 1e-12:
+                sp = int(valid[bi])
+                best = (float(gains[bi]), int(f), float(0.5 * (xs[sp] + xs[sp + 1])))
+        return best
+
+    def _build(self, X, y, depth, n_cls, rng):
+        counts = np.bincount(y, minlength=n_cls).astype(float)
+        probs = counts / max(counts.sum(), 1.0)
+        if len(y) < self.min_split or np.count_nonzero(counts) <= 1 or (self.max_depth is not None and depth >= self.max_depth):
+            return {"leaf": True, "probs": probs}
+        gain, f, thr = self._best_split(X, y, n_cls, rng)
+        if f is None or gain <= 1e-12:
+            return {"leaf": True, "probs": probs}
+        self._mdi[f] += len(y) * gain
+        lm = X[:, f] <= thr
+        return {"leaf": False, "f": f, "thr": thr,
+                "l": self._build(X[lm], y[lm], depth + 1, n_cls, rng),
+                "r": self._build(X[~lm], y[~lm], depth + 1, n_cls, rng)}
+
+    def fit(self, X, y, n_cls):
+        self._mdi = np.zeros(X.shape[1], dtype=float)
+        self.root_ = self._build(X, y, 0, n_cls, np.random.default_rng(self.seed))
+        s = self._mdi.sum()
+        self.feature_importances_ = self._mdi / s if s > 0 else self._mdi
+        return self
+
+    def predict_proba(self, X):
+        out = np.empty((len(X), len(self._first_probs(self.root_))), dtype=float)
+        def _walk(node, idxs):
+            if len(idxs) == 0: return
+            if node["leaf"]:
+                out[idxs] = node["probs"]; return
+            lm = X[idxs, node["f"]] <= node["thr"]
+            _walk(node["l"], idxs[lm]); _walk(node["r"], idxs[~lm])
+        _walk(self.root_, np.arange(len(X)))
+        return out
+
+    def _first_probs(self, node):
+        return node["probs"] if node["leaf"] else self._first_probs(node["l"])
+
+class CustomRandomForest:
+    def __init__(self, n_estimators=50, criterion="entropy", max_depth=20, max_features=8, random_state=42, n_jobs=4):
+        self.n_estimators, self.criterion, self.max_depth = n_estimators, criterion, max_depth
+        self.max_features, self.random_state, self.n_jobs = max_features, random_state, n_jobs
+
+    def fit(self, X, y):
+        X, y = np.asarray(X, dtype=np.float64), np.asarray(y, dtype=np.int64)
+        n, self.n_classes_ = len(X), int(np.max(y) + 1)
+        seeds = np.random.default_rng(self.random_state).integers(0, 2**31 - 1, size=self.n_estimators)
+
+        def _fit_one(sd):
+            rng = np.random.default_rng(int(sd))
+            bag = rng.integers(0, n, size=n)
+            oob = np.setdiff1d(np.arange(n), np.unique(bag))
+            tree = _CARTTree(self.criterion, self.max_depth, self.max_features, seed=int(sd)).fit(X[bag], y[bag], self.n_classes_)
+            return tree, oob
+
+        with ThreadPoolExecutor(max_workers=self.n_jobs) as ex:
+            fitted = list(ex.map(_fit_one, seeds))
+        self.trees_ = [t for t, _ in fitted]
+        fis = np.vstack([t.feature_importances_ for t in self.trees_])
+        self.feature_importances_, self.feature_importances_std_ = fis.mean(axis=0), fis.std(axis=0)
+
+        oob_sum, oob_cnt = np.zeros((n, self.n_classes_)), np.zeros(n)
+        for tree, oob in fitted:
+            if len(oob) > 0:
+                oob_sum[oob] += tree.predict_proba(X[oob]); oob_cnt[oob] += 1
+        mask = oob_cnt > 0
+        self.oob_score_ = float(np.mean(np.argmax(oob_sum[mask], axis=1) == y[mask]))
+        return self
+
+    def predict_proba(self, X):
+        X = np.asarray(X, dtype=np.float64)
+        return np.mean([t.predict_proba(X) for t in self.trees_], axis=0)
+
+    def predict(self, X):
+        return np.argmax(self.predict_proba(X), axis=1)
+
+print("Sẵn sàng Mô hình 3: CustomRandomForest (CART nội bộ + OOB + MDI)")
+"""
+    )
+
+    # ------------------------------------------------------------------
+    # Cell 7: Model 4 — BeanMLP (PyTorch, ~55 lines)
+    # ------------------------------------------------------------------
+    code(
+        """
+# === MÔ HÌNH 4: Deep Learning Multi-Layer Perceptron (PyTorch, hỗ trợ T4 GPU / CPU) ===
+class BeanMLP:
+    def __init__(self, hidden_dims=(128, 64, 32), dropout=0.2, lr=1e-3, batch_size=16, epochs=100, patience=15, random_state=42):
+        self.hidden_dims, self.dropout, self.lr = tuple(hidden_dims), dropout, lr
+        self.batch_size, self.epochs, self.patience, self.random_state = batch_size, epochs, patience, random_state
+
+    def _build_net(self, in_dim, n_cls):
+        layers, prev = [], in_dim
+        for i, h in enumerate(self.hidden_dims):
+            layers += [nn.Linear(prev, h), nn.ReLU()]
+            if self.dropout > 0 and i < len(self.hidden_dims) - 1:
+                layers.append(nn.Dropout(self.dropout))
+            prev = h
+        layers.append(nn.Linear(prev, n_cls))
+        return nn.Sequential(*layers)
+
+    def fit(self, X, y):
+        torch.manual_seed(self.random_state); np.random.seed(self.random_state)
+        X, y = np.asarray(X, dtype=np.float32), np.asarray(y, dtype=np.int64)
+        tr_i, va_i = next(StratifiedShuffleSplit(n_splits=1, test_size=0.10, random_state=self.random_state).split(X, y))
+        Xtr, ytr = torch.tensor(X[tr_i], device=DEVICE), torch.tensor(y[tr_i], device=DEVICE)
+        Xva, yva = torch.tensor(X[va_i], device=DEVICE), torch.tensor(y[va_i], device=DEVICE)
+
+        self.net_ = self._build_net(X.shape[1], int(y.max() + 1)).to(DEVICE)
+        opt = torch.optim.Adam(self.net_.parameters(), lr=self.lr)
+        sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, mode="min", factor=0.5, patience=5)
+        crit = nn.CrossEntropyLoss()
+        rng = np.random.default_rng(self.random_state)
+
+        best_loss, best_state, wait = float("inf"), None, 0
+        self.history_ = {"train_loss": [], "val_loss": []}
+        self.best_epoch_ = 1
+
+        for ep in range(1, self.epochs + 1):
+            self.net_.train()
+            perm = torch.tensor(rng.permutation(len(Xtr)), device=DEVICE)
+            tr_loss = 0.0
+            for s in range(0, len(Xtr), self.batch_size):
+                bi = perm[s:s + self.batch_size]
+                opt.zero_grad(); loss = crit(self.net_(Xtr[bi]), ytr[bi])
+                loss.backward(); opt.step()
+                tr_loss += loss.item() * len(bi)
+            tr_loss /= len(Xtr)
+
+            self.net_.eval()
+            with torch.no_grad():
+                val_loss = float(crit(self.net_(Xva), yva).item())
+            sched.step(val_loss)
+            self.history_["train_loss"].append(tr_loss); self.history_["val_loss"].append(val_loss)
+
+            if val_loss < best_loss - 1e-4:
+                best_loss, self.best_epoch_, wait = val_loss, ep, 0
+                best_state = {k: v.detach().cpu().clone() for k, v in self.net_.state_dict().items()}
+            else:
+                wait += 1
+                if wait >= self.patience:
+                    break
+        if best_state is not None:
+            self.net_.load_state_dict({k: v.to(DEVICE) for k, v in best_state.items()})
+        return self
+
+    def predict_proba(self, X):
+        self.net_.eval()
+        with torch.no_grad():
+            logits = self.net_(torch.tensor(np.asarray(X, dtype=np.float32), device=DEVICE))
+            return torch.softmax(logits, dim=1).cpu().numpy()
+
+    def predict(self, X):
+        return np.argmax(self.predict_proba(X), axis=1)
+
+print("Sẵn sàng Mô hình 4: BeanMLP (PyTorch)")
+"""
+    )
+
+    # ------------------------------------------------------------------
+    # Cell 8: 5-Fold Stratified CV + Independent Test Evaluation (~65 lines)
+    # ------------------------------------------------------------------
+    md("## 4. Thực nghiệm 5-Fold Stratified CV & Đánh giá 4 mô hình trên tập Test độc lập (`N = 2.709`)")
+    code(
+        """
+def model_size_mb(m):
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / ("m.pt" if hasattr(m, "net_") else "m.joblib")
+        torch.save(m.net_.state_dict(), p) if hasattr(m, "net_") else joblib.dump(m, p)
+        return p.stat().st_size / (1024.0 * 1024.0)
+
+SPECS = {
+    "KNN":           (lambda s: CustomKNN(n_neighbors=21, metric="euclidean", weights="distance"), True),
+    "SVM":           (lambda s: CustomSVM(C=10.0, kernel="rbf", gamma="scale", max_iter=15000, tol=1e-3, n_jobs=4), True),
+    "Random Forest": (lambda s: CustomRandomForest(n_estimators=50, criterion="entropy", max_depth=20, max_features=8, random_state=s, n_jobs=4), False),
+    "MLP":           (lambda s: BeanMLP(hidden_dims=(128, 64, 32), dropout=0.2, lr=1e-3, batch_size=16, epochs=100, patience=15, random_state=s), True),
 }
 
-BEST_CONFIGS = {
-    "KNN": {"n_neighbors": 21, "metric": "euclidean", "weights": "distance"},
-    "SVM": {"C": 10.0, "kernel": "rbf", "gamma": "scale", "degree": 3, "coef0": 1.0, "max_iter": 15000, "tol": 1e-3, "n_jobs": 4},
-    "Random Forest": {"n_estimators": 50, "criterion": "entropy", "max_depth": 20, "max_features": 8, "min_samples_split": 2, "min_samples_leaf": 1, "n_jobs": 4, "random_state": SEED},
-    "MLP": {"input_dim": 16, "hidden_dims": [128, 64, 32], "num_classes": 7, "activation": "relu", "dropout": 0.2, "lr": 0.001, "batch_size": 16, "epochs": 100, "optimizer": "adam", "weight_decay": 0.0, "patience": 15, "random_state": SEED, "device": DEVICE},
-}
+trained, results, summary_rows = {}, {}, []
+y_te_bin = label_binarize(y_te, classes=list(range(len(CLASS_NAMES))))
 
-MODEL_BUILDERS = {
-    "KNN": (lambda p: CustomKNNClassifier(**p), True),
-    "SVM": (lambda p: CustomSVMClassifier(**p), True),
-    "Random Forest": (lambda p: CustomRandomForestClassifier(**p), False),
-    "MLP": (lambda p: BeanMLPClassifier(**p), True),
-}
+for name in MODEL_ORDER:
+    builder, use_sc = SPECS[name]
+    # 1. Stratified 5-Fold CV (standard scaler fit riêng trong từng fold)
+    cv_f1s = []
+    for fi, fd in enumerate(fold_data):
+        Xtr_f = fd["X_tr_sc"] if use_sc else fd["X_tr_raw"]
+        Xva_f = fd["X_va_sc"] if use_sc else fd["X_va_raw"]
+        m_cv = CustomSVM(C=10.0, kernel="rbf", gamma="scale", max_iter=6000, tol=1e-3, n_jobs=4) if name == "SVM" else builder(SEED + fi)
+        m_cv.fit(Xtr_f, fd["y_tr"])
+        cv_f1s.append(f1_score(fd["y_va"], m_cv.predict(Xva_f), average="macro", zero_division=0))
 
-if RUN_FULL_CV_GRID:
-    print("[Full Grid Mode] Quét lưới siêu tham số 5-Fold CV cho 4 mô hình...")
-    # Ví dụ quét lưới đầy đủ cho KNN (32 cấu hình); SVM/RF/MLP tuân theo đúng lưới configs/config.yaml
-    knn_grid = [
-        {"n_neighbors": k, "metric": m, "weights": w}
-        for m in ("euclidean", "manhattan")
-        for w in ("uniform", "distance")
-        for k in (1, 3, 5, 7, 9, 11, 15, 21)
-    ]
-    best_f1, best_p = -1.0, BEST_CONFIGS["KNN"]
-    for p in knn_grid:
-        r = run_5fold_cv(MODEL_BUILDERS["KNN"][0], p, True)
-        if r["cv_macro_f1_mean"] > best_f1:
-            best_f1, best_p = r["cv_macro_f1_mean"], p
-    BEST_CONFIGS["KNN"] = best_p
-    print(f"  -> KNN best from 32-config grid: {best_p} (CV F1={best_f1*100:.2f}%)")
+    # 2. Huấn luyện toàn bộ tập Train & Đánh giá trên tập Test độc lập
+    Xtr, Xte = (X_tr_sc, X_te_sc) if use_sc else (X_tr_raw, X_te_raw)
+    clf = builder(SEED)
+    t0 = time.perf_counter(); clf.fit(Xtr, y_tr); t_fit = time.perf_counter() - t0
+    t0 = time.perf_counter(); y_pred = clf.predict(Xte); t_inf = time.perf_counter() - t0
+    y_score = clf.decision_function(Xte) if hasattr(clf, "decision_function") else clf.predict_proba(Xte)
 
-# 1. Thẩm định 5-Fold Stratified CV trực tiếp trên cấu hình tối ưu của cả 4 mô hình
-cv_summary = {}
-print("=== Đang chạy 5-Fold Stratified CV cho 4 mô hình tối ưu ===")
-for mname in MODEL_ORDER:
-    builder, use_sc = MODEL_BUILDERS[mname]
-    p_cv = dict(BEST_CONFIGS[mname])
-    if mname == "SVM":
-        p_cv["max_iter"] = 6000
-    t0 = time.perf_counter()
-    cv_summary[mname] = run_5fold_cv(builder, p_cv, use_sc)
-    print(f"  {mname:<14s} | 5-Fold CV Macro-F1 = {cv_summary[mname]['cv_macro_f1_mean']*100:.2f}% ± {cv_summary[mname]['cv_macro_f1_std']*100:.2f}% ({time.perf_counter()-t0:.1f}s)")
+    acc = accuracy_score(y_te, y_pred)
+    f1m = f1_score(y_te, y_pred, average="macro", zero_division=0)
+    auc = roc_auc_score(y_te_bin, y_score, average="macro", multi_class="ovr")
+    sz = model_size_mb(clf)
+    cm = confusion_matrix(y_te, y_pred)
+    cm_norm = cm / np.maximum(cm.sum(axis=1, keepdims=True), 1)
+    f1_cls = f1_score(y_te, y_pred, average=None, zero_division=0)
 
-# 2. Huấn luyện & đánh giá Baseline vs Tuned trên tập Test độc lập (N = 2.709)
-baseline_results, tuned_results, trained_models = {}, {}, {}
-print("\\n=== Huấn luyện & Đánh giá trên tập Test độc lập (N = 2.709) ===")
-for mname in MODEL_ORDER:
-    builder, use_sc = MODEL_BUILDERS[mname]
-    Xtr = X_train_scaled if use_sc else X_train_raw
-    Xte = X_test_scaled if use_sc else X_test_raw
-
-    # Baseline
-    b_clf = builder(BASELINE_CONFIGS[mname])
-    t0 = time.perf_counter(); b_clf.fit(Xtr, y_train); tb_fit = time.perf_counter() - t0
-    t0 = time.perf_counter(); yb_pred = b_clf.predict(Xte); tb_inf = time.perf_counter() - t0
-    yb_score = b_clf.decision_function(Xte) if hasattr(b_clf, "decision_function") else b_clf.predict_proba(Xte)
-    baseline_results[mname] = compute_classification_metrics(y_test, yb_pred, yb_score, CLASS_NAMES, tb_fit, tb_inf, measure_model_size_mb(b_clf))
-
-    # Tuned
-    t_clf = builder(BEST_CONFIGS[mname])
-    t0 = time.perf_counter(); t_clf.fit(Xtr, y_train); tt_fit = time.perf_counter() - t0
-    t0 = time.perf_counter(); yt_pred = t_clf.predict(Xte); tt_inf = time.perf_counter() - t0
-    yt_score = t_clf.decision_function(Xte) if hasattr(t_clf, "decision_function") else t_clf.predict_proba(Xte)
-    tuned_results[mname] = compute_classification_metrics(y_test, yt_pred, yt_score, CLASS_NAMES, tt_fit, tt_inf, measure_model_size_mb(t_clf))
-    trained_models[mname] = t_clf
-    print(f"  {mname:<14s} | Test Acc={tuned_results[mname]['accuracy']*100:.2f}% | Macro-F1={tuned_results[mname]['macro_f1']*100:.2f}% | ROC-AUC={tuned_results[mname]['roc_auc_ovr_macro']:.4f} | Size={tuned_results[mname]['model_size_mb']:.3f} MB")
-
-# Bảng tổng hợp hiệu suất 4 mô hình
-summary_rows = []
-before_after_rows = []
-for mname in MODEL_ORDER:
-    tm, bm, cvm = tuned_results[mname], baseline_results[mname], cv_summary[mname]
+    trained[name] = clf
+    results[name] = {"acc": acc, "f1": f1m, "auc": auc, "cm_norm": cm_norm, "y_score": y_score, "f1_cls": f1_cls}
     summary_rows.append({
-        "Thuật toán": mname,
-        "Accuracy (%)": round(tm["accuracy"] * 100, 2),
-        "Prec Macro (%)": round(tm["precision_macro"] * 100, 2),
-        "Rec Macro (%)": round(tm["recall_macro"] * 100, 2),
-        "Macro-F1 (%)": round(tm["macro_f1"] * 100, 2),
-        "ROC-AUC (OvR)": round(tm["roc_auc_ovr_macro"], 4),
-        "5-Fold CV F1 (%)": f"{cvm['cv_macro_f1_mean']*100:.2f} ± {cvm['cv_macro_f1_std']*100:.2f}",
-        "Train (s)": round(tm["train_time_sec"], 3),
-        "Infer (ms/mẫu)": round(tm["inference_ms_per_sample"], 5),
-        "Model Size (MB)": round(tm["model_size_mb"], 3),
-    })
-    before_after_rows.append({
-        "Thuật toán": mname,
-        "Baseline F1 (%)": round(bm["macro_f1"] * 100, 2),
-        "Tuned F1 (%)": round(tm["macro_f1"] * 100, 2),
-        "Cải thiện Δ (%)": f"{(tm['macro_f1'] - bm['macro_f1'])*100:+.2f}",
+        "Mô hình": name, "5-Fold CV F1 (%)": f"{np.mean(cv_f1s)*100:.2f} ± {np.std(cv_f1s)*100:.2f}",
+        "Test Acc (%)": round(acc * 100, 2), "Prec Macro (%)": round(precision_score(y_te, y_pred, average="macro") * 100, 2),
+        "Rec Macro (%)": round(recall_score(y_te, y_pred, average="macro") * 100, 2), "Macro-F1 (%)": round(f1m * 100, 2),
+        "ROC-AUC (OvR)": round(auc, 4), "Train (s)": round(t_fit, 2),
+        "Infer (ms/mẫu)": round(1000 * t_inf / len(y_te), 5), "Size (MB)": round(sz, 3),
     })
 
-print("\\n>>> BẢNG TỔNG HỢP HIỆU SUẤT 4 MÔ HÌNH TRÊN TẬP TEST ĐỘC LẬP (N = 2.709):")
+print(">>> BẢNG TỔNG HỢP HIỆU SUẤT 4 MÔ HÌNH TRÊN TẬP TEST ĐỘC LẬP (N = 2.709):")
 display(pd.DataFrame(summary_rows))
-print("\\n>>> SO SÁNH TRƯỚC VÀ SAU TINH CHỈNH SIÊU THAM SỐ:")
-display(pd.DataFrame(before_after_rows))
 
-# Bảng F1-Score theo từng giống đậu (7 lớp)
-pc_rows = []
-for cname in CLASS_NAMES:
-    row = {"Giống đậu": cname, "Support": tuned_results["SVM"]["per_class"][cname]["support"]}
-    for mname in MODEL_ORDER:
-        row[mname] = f"{tuned_results[mname]['per_class'][cname]['f1_score']*100:.2f}%"
-    pc_rows.append(row)
+pc_df = pd.DataFrame({
+    "Giống đậu": CLASS_NAMES,
+    "Support": [int(np.sum(y_te == i)) for i in range(len(CLASS_NAMES))],
+    **{m: [f"{v*100:.2f}%" for v in results[m]["f1_cls"]] for m in MODEL_ORDER},
+})
 print("\\n>>> F1-SCORE CHI TIẾT THEO 7 GIỐNG ĐẬU:")
-display(pd.DataFrame(pc_rows))
+display(pc_df)
 """
     )
 
     # ------------------------------------------------------------------
-    # Cell 16 & 17: 4-Model Visual Comparison Dashboard
+    # Cell 9: Clean 4-Model Visual Dashboard (~50 lines)
     # ------------------------------------------------------------------
-    md(
-        """
-## 6. Trực quan hóa so sánh 4 mô hình & Phân tích sai số
-Toàn bộ biểu đồ so sánh 4 mô hình (KNN, SVM, Random Forest, MLP) được vẽ trực tiếp từ kết quả thực thi ở trên với bố cục lưới `2×2` đối xứng, dễ đọc.
-"""
-    )
-
+    md("## 5. Trực quan hóa kết quả so sánh 4 mô hình")
     code(
         """
-# 1. So sánh Accuracy (Baseline vs Tuned) & 4 độ đo Macro/Weighted
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 5.4))
-x = np.arange(len(MODEL_ORDER))
-w = 0.34
-b_accs = [baseline_results[m]["accuracy"] * 100 for m in MODEL_ORDER]
-t_accs = [tuned_results[m]["accuracy"] * 100 for m in MODEL_ORDER]
-bars1 = ax1.bar(x - w/2, b_accs, w, label="Baseline", color="#94a3b8", edgecolor="#334155")
-bars2 = ax1.bar(x + w/2, t_accs, w, label="Tuned (5-Fold CV)", color=[MODEL_COLORS[m] for m in MODEL_ORDER], edgecolor="#1e293b")
-for bars in (bars1, bars2):
+# 1. So sánh Accuracy & Macro-F1 + Feature Importance (RF) + Đường cong Loss (MLP)
+fig, axes = plt.subplots(1, 3, figsize=(17.5, 4.8))
+x, w = np.arange(len(MODEL_ORDER)), 0.35
+accs = [results[m]["acc"]*100 for m in MODEL_ORDER]
+f1s = [results[m]["f1"]*100 for m in MODEL_ORDER]
+b1 = axes[0].bar(x - w/2, accs, w, label="Accuracy", color="#3b82f6", edgecolor="#1e293b")
+b2 = axes[0].bar(x + w/2, f1s, w, label="Macro-F1", color="#ef4444", edgecolor="#1e293b")
+for bars in (b1, b2):
     for b in bars:
-        ax1.text(b.get_x() + b.get_width()/2, b.get_height() + 0.15, f"{b.get_height():.2f}%", ha="center", va="bottom", fontsize=9.0, fontweight="bold")
-ax1.set_xticks(x); ax1.set_xticklabels(MODEL_ORDER, fontweight="bold")
-ax1.set_ylim(88, 95); ax1.set_ylabel("Accuracy (%)")
-ax1.set_title("Accuracy trước và sau tối ưu tham số (4 mô hình)", fontweight="bold")
-ax1.legend(loc="lower right"); ax1.grid(axis="y", linestyle="--", alpha=0.5)
+        axes[0].text(b.get_x() + b.get_width()/2, b.get_height() + 0.12, f"{b.get_height():.2f}", ha="center", va="bottom", fontsize=8.2, fontweight="bold")
+axes[0].set_xticks(x); axes[0].set_xticklabels(MODEL_ORDER, fontweight="bold"); axes[0].set_ylim(89, 96)
+axes[0].set_title("Accuracy vs Macro-F1 (4 mô hình)", fontweight="bold"); axes[0].legend(loc="lower right")
 
-bw = 0.19
-for idx, (mk, lbl, col) in enumerate([
-    ("precision_macro", "Precision Macro", "#2563eb"),
-    ("recall_macro", "Recall Macro", "#16a34a"),
-    ("macro_f1", "Macro-F1", "#dc2626"),
-    ("weighted_f1", "Weighted-F1", "#7c3aed"),
-]):
-    vals = [tuned_results[m][mk] * 100 for m in MODEL_ORDER]
-    ax2.bar(x + (idx - 1.5)*bw, vals, bw, label=lbl, color=col, edgecolor="#1e293b")
-ax2.set_xticks(x); ax2.set_xticklabels(MODEL_ORDER, fontweight="bold")
-ax2.set_ylim(90, 96); ax2.set_ylabel("Điểm đánh giá (%)")
-ax2.set_title("Precision, Recall, Macro-F1 và Weighted-F1 (4 mô hình)", fontweight="bold")
-ax2.legend(ncol=2, fontsize=9.0, loc="lower right"); ax2.grid(axis="y", linestyle="--", alpha=0.5)
-plt.tight_layout()
-plt.show()
+rf = trained["Random Forest"]
+fi = pd.Series(rf.feature_importances_ * 100, index=FEATURES).sort_values()
+axes[1].barh(fi.index, fi.values, color="#8b5cf6", edgecolor="#1e293b")
+axes[1].set_title(f"RF Feature Importance (OOB={rf.oob_score_*100:.2f}%)", fontweight="bold"); axes[1].set_xlabel("MDI (%)")
+
+mlp = trained["MLP"]
+ep = np.arange(1, len(mlp.history_["train_loss"]) + 1)
+axes[2].plot(ep, mlp.history_["train_loss"], label="Train Loss", color="#2563eb", lw=2)
+axes[2].plot(ep, mlp.history_["val_loss"], label="Val Loss", color="#ef4444", lw=2)
+axes[2].axvline(mlp.best_epoch_, color="#16a34a", ls="--", label=f"Best Ep {mlp.best_epoch_}")
+axes[2].set_title("Đường cong huấn luyện MLP (PyTorch)", fontweight="bold"); axes[2].set_xlabel("Epoch"); axes[2].legend()
+plt.tight_layout(); plt.show()
 
 # 2. Ma trận nhầm lẫn chuẩn hóa (%) — Lưới 2x2 đối xứng cho 4 mô hình
-fig, axes = plt.subplots(2, 2, figsize=(12.0, 10.2))
-for ax, mname in zip(axes.ravel(), MODEL_ORDER):
-    cmn = tuned_results[mname]["confusion_matrix_normalized"] * 100.0
-    sns.heatmap(cmn, annot=True, fmt=".1f", cmap="YlGnBu", vmin=0, vmax=100,
-                xticklabels=CLASS_NAMES, yticklabels=CLASS_NAMES, cbar=False,
-                linewidths=0.5, annot_kws={"size": 9.8, "weight": "bold"}, ax=ax)
-    ax.set_title(f"{mname} (Acc={tuned_results[mname]['accuracy']*100:.2f}%, F1={tuned_results[mname]['macro_f1']*100:.2f}%)", fontweight="bold")
-    ax.set_xlabel("Nhãn dự đoán"); ax.set_ylabel("Nhãn thực tế")
-    ax.tick_params(axis="x", rotation=30)
-fig.suptitle("Ma trận nhầm lẫn chuẩn hóa theo hàng (%) — 4 mô hình trên tập Test", fontsize=13.5, fontweight="bold", y=1.01)
-plt.tight_layout()
-plt.show()
+fig, axes = plt.subplots(2, 2, figsize=(11.5, 9.6))
+for ax, m in zip(axes.ravel(), MODEL_ORDER):
+    sns.heatmap(results[m]["cm_norm"]*100, annot=True, fmt=".1f", cmap="YlGnBu", vmin=0, vmax=100,
+                xticklabels=CLASS_NAMES, yticklabels=CLASS_NAMES, cbar=False, annot_kws={"size": 9.2, "weight": "bold"}, ax=ax)
+    ax.set_title(f"{m} (Acc={results[m]['acc']*100:.2f}%, F1={results[m]['f1']*100:.2f}%)", fontweight="bold")
+    ax.set_xlabel("Dự đoán"); ax.set_ylabel("Thực tế"); ax.tick_params(axis="x", rotation=28)
+plt.suptitle("Ma trận nhầm lẫn chuẩn hóa (%) — 4 mô hình trên tập Test", fontweight="bold", y=1.01)
+plt.tight_layout(); plt.show()
 
 # 3. Đường cong ROC đa lớp One-vs-Rest — Lưới 2x2 đối xứng
-fig, axes = plt.subplots(2, 2, figsize=(12.0, 10.0))
-cls_pal = sns.color_palette("tab10", n_colors=len(CLASS_NAMES))
-for ax, mname in zip(axes.ravel(), MODEL_ORDER):
-    curves = tuned_results[mname]["roc_curves"]
+fig, axes = plt.subplots(2, 2, figsize=(11.5, 9.2))
+pal = sns.color_palette("tab10", len(CLASS_NAMES))
+for ax, m in zip(axes.ravel(), MODEL_ORDER):
+    ys = results[m]["y_score"]
     for ci, cname in enumerate(CLASS_NAMES):
-        ax.plot(curves[cname]["fpr"], curves[cname]["tpr"], linewidth=1.8, color=cls_pal[ci], label=f"{cname} ({curves[cname]['auc']:.4f})")
-    ax.plot([0, 1], [0, 1], "k--", linewidth=1.0, alpha=0.6)
-    ax.set_title(f"{mname} (Macro-AUC = {tuned_results[mname]['roc_auc_ovr_macro']:.4f})", fontweight="bold")
-    ax.set_xlabel("FPR"); ax.set_ylabel("TPR")
-    ax.legend(fontsize=8.5, loc="lower right")
-fig.suptitle("Đường cong ROC đa lớp (One-vs-Rest) của 4 mô hình", fontsize=13.5, fontweight="bold", y=1.01)
-plt.tight_layout()
-plt.show()
-
-# 4. Random Forest Feature Importance (MDI) & Đường cong huấn luyện MLP
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.0, 5.8))
-rf_model = trained_models["Random Forest"]
-fi_df = pd.DataFrame({
-    "Feature": EXPECTED_FEATURES,
-    "MDI": rf_model.feature_importances_ * 100.0,
-    "Std": rf_model.feature_importances_std_ * 100.0,
-}).sort_values("MDI", ascending=True)
-ax1.barh(fi_df["Feature"], fi_df["MDI"], xerr=fi_df["Std"], capsize=2.5, color="#8b5cf6", edgecolor="#1e293b", alpha=0.9)
-ax1.set_title(f"Random Forest Feature Importance (OOB Acc = {rf_model.oob_score_*100:.2f}%)", fontweight="bold")
-ax1.set_xlabel("Mean Decrease in Impurity (%)")
-ax1.grid(axis="x", linestyle="--", alpha=0.5)
-
-mlp_model = trained_models["MLP"]
-hist = mlp_model.history_
-ep = np.arange(1, len(hist["train_loss"]) + 1)
-ax2.plot(ep, hist["train_loss"], label="Train Loss", color="#2563eb", linewidth=2.0)
-ax2.plot(ep, hist["val_loss"], label="Val Loss", color="#ef4444", linewidth=2.0)
-ax2.axvline(mlp_model.best_epoch_, color="#16a34a", linestyle="--", linewidth=1.6, label=f"Best Checkpoint (Ep {mlp_model.best_epoch_})")
-ax2.set_title("Đường cong Loss huấn luyện của PyTorch MLP", fontweight="bold")
-ax2.set_xlabel("Epoch"); ax2.set_ylabel("Cross-Entropy Loss")
-ax2.legend(); ax2.grid(True, linestyle="--", alpha=0.5)
-plt.tight_layout()
-plt.show()
+        fpr, tpr, _ = roc_curve(y_te_bin[:, ci], ys[:, ci])
+        ax.plot(fpr, tpr, lw=1.7, color=pal[ci], label=f"{cname} ({roc_auc_score(y_te_bin[:, ci], ys[:, ci]):.4f})")
+    ax.plot([0, 1], [0, 1], "k--", lw=0.9, alpha=0.5)
+    ax.set_title(f"{m} (Macro-AUC = {results[m]['auc']:.4f})", fontweight="bold")
+    ax.set_xlabel("FPR"); ax.set_ylabel("TPR"); ax.legend(fontsize=8.0, loc="lower right")
+plt.suptitle("Đường cong ROC đa lớp (One-vs-Rest) của 4 mô hình", fontweight="bold", y=1.01)
+plt.tight_layout(); plt.show()
 """
     )
 
     # ------------------------------------------------------------------
-    # Cell 18 & 19: Live 4-Model Prediction Demo + OpenCV Image Classifier on Colab
+    # Cell 10: 4-Model Live Sample Demo + Ultra-Compact (~35-line) OpenCV Image Upload
     # ------------------------------------------------------------------
-    md(
-        """
-## 7. Demo Dự đoán trực tiếp 4 mô hình & Mở rộng nhận diện ảnh bằng OpenCV trên Colab
-- Phần 7.1: So sánh dự đoán đồng thời của cả **4 mô hình (KNN, SVM, Random Forest, MLP)** trên 5 mẫu đậu thực tế từ tập Test.
-- Phần 7.2: Tích hợp hoàn chỉnh lớp `BeanFeatureExtractor` (OpenCV + Watershed trích 16 đặc trưng hình học chuẩn UCI) — trên Google Colab bạn có thể bật `RUN_IMAGE_UPLOAD = True` để tải trực tiếp ảnh hạt đậu lên phân loại!
-"""
-    )
-
+    md("## 6. Demo dự đoán 4 mô hình & Nhận diện ảnh hạt đậu siêu gọn bằng OpenCV trên Colab")
     code(
-        "# === 7.1. Dự đoán đồng thời 4 mô hình trên 5 mẫu thực tế từ tập Test ===\n"
-        "NEEDS_SCALING = {'KNN': True, 'SVM': True, 'Random Forest': False, 'MLP': True}\n"
-        "demo_indices = [0, 250, 700, 1400, 2200]\n"
-        "demo_rows = []\n"
-        "for idx in demo_indices:\n"
-        "    x_raw = X_test_raw[idx:idx+1]\n"
-        "    row = {'Mẫu Test #': idx, 'Nhãn thật': CLASS_NAMES[int(y_test[idx])]}\n"
-        "    for mname in MODEL_ORDER:\n"
-        "        x_in = preprocessor.transform_features(x_raw, scale=NEEDS_SCALING[mname])\n"
-        "        pred_i = int(trained_models[mname].predict(x_in)[0])\n"
-        "        conf = float(np.max(trained_models[mname].predict_proba(x_in)[0]) * 100.0)\n"
-        "        row[mname] = f\"{CLASS_NAMES[pred_i]} ({conf:.1f}%)\"\n"
-        "    demo_rows.append(row)\n"
-        "display(pd.DataFrame(demo_rows))\n\n"
-        "# === 7.2. Bộ trích xuất 16 đặc trưng hình học từ ảnh OpenCV + Watershed (src/feature_extraction/bean_extractor.py) ===\n\n"
-        + read_clean_module("src/feature_extraction/bean_extractor.py")
-        + "\n\n"
-        "if IN_COLAB and RUN_IMAGE_UPLOAD:\n"
-        "    from google.colab import files\n"
-        "    uploaded = files.upload()\n"
-        "    extractor = BeanFeatureExtractor()\n"
-        "    for fname, raw_bytes in uploaded.items():\n"
-        "        img_bgr = cv2.imdecode(np.frombuffer(raw_bytes, np.uint8), cv2.IMREAD_COLOR)\n"
-        "        mask, beans = extractor.extract_from_image(img_bgr)\n"
-        "        print(f'Ảnh {fname}: Phát hiện {len(beans)} hạt đậu | Chế độ: {extractor.last_detected_mode_}')\n"
-        "        if beans:\n"
-        "            X_img = np.vstack([b.feature_vector for b in beans])\n"
-        "            X_img_sc = preprocessor.transform_features(X_img, scale=True)\n"
-        "            preds = trained_models['SVM'].predict(X_img_sc)\n"
-        "            for b, p_i in zip(beans, preds):\n"
-        "                print(f'  Hạt #{b.bean_id}: Area={b.features[\"Area\"]:.0f} px² -> Dự đoán (SVM): {CLASS_NAMES[int(p_i)]}')\n"
-        "else:\n"
-        "    print('BeanFeatureExtractor sẵn sàng. Đặt RUN_IMAGE_UPLOAD = True trên Google Colab để tải ảnh hạt đậu lên kiểm thử!')"
+        """
+# 6.1. So sánh dự đoán của cả 4 mô hình trên 5 hạt đậu thực tế từ tập Test
+demo_rows = []
+for idx in [0, 250, 700, 1400, 2200]:
+    row = {"Mẫu Test #": idx, "Nhãn thật": CLASS_NAMES[int(y_te[idx])]}
+    for m in MODEL_ORDER:
+        x_in = X_te_sc[idx:idx+1] if SPECS[m][1] else X_te_raw[idx:idx+1]
+        p = trained[m].predict_proba(x_in)[0]
+        row[m] = f"{CLASS_NAMES[int(np.argmax(p))]} ({np.max(p)*100:.1f}%)"
+    demo_rows.append(row)
+display(pd.DataFrame(demo_rows))
+
+# 6.2. Hàm trích xuất 16 đặc trưng hình học chuẩn UCI từ ảnh bằng OpenCV (~35 dòng)
+def extract_beans_opencv(img_bgr, min_area=500):
+    gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+    blur = cv2.GaussianBlur(gray, (5, 5), 0)
+    border = np.concatenate([blur[0], blur[-1], blur[:, 0], blur[:, -1]])
+    flag = cv2.THRESH_BINARY_INV if np.median(border) > 127 else cv2.THRESH_BINARY
+    _, mask = cv2.threshold(blur, 0, 255, flag + cv2.THRESH_OTSU)
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    mask = cv2.morphologyEx(cv2.morphologyEx(mask, cv2.MORPH_OPEN, k), cv2.MORPH_CLOSE, k)
+
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    feats_list, boxes = [], []
+    for cnt in contours:
+        A = float(cv2.contourArea(cnt))
+        if A < min_area: continue
+        P = float(cv2.arcLength(cnt, True))
+        C = float(cv2.contourArea(cv2.convexHull(cnt)))
+        _, _, bw, bh = cv2.boundingRect(cnt)
+        m = cv2.moments(cnt)
+        if m["m00"] <= 0 or P <= 0 or C <= 0: continue
+        mu20, mu02, mu11 = m["mu20"]/m["m00"], m["mu02"]/m["m00"], m["mu11"]/m["m00"]
+        diff = np.sqrt(max((mu20 - mu02)**2 + 4*mu11**2, 0.0))
+        L = float(2.0 * np.sqrt(2.0 * max((mu20 + mu02 + diff)/2.0, 1e-12)))
+        l = float(2.0 * np.sqrt(2.0 * max((mu20 + mu02 - diff)/2.0, 1e-12)))
+        Ed = float(np.sqrt(4.0 * A / np.pi))
+        feats_list.append([
+            A, P, L, l, L/l, np.sqrt(max(1.0 - (l/L)**2, 0.0)), C, Ed,
+            A/(bw*bh), A/C, (4*np.pi*A)/(P**2), Ed/L,
+            L/A, A/(L**3), (4*A)/(np.pi*L**2), (4*A)/(np.pi*L*l),
+        ])
+        boxes.append((bw, bh, cnt))
+    return np.array(feats_list, dtype=np.float64), boxes
+
+RUN_IMAGE_UPLOAD = False  # Đổi thành True trên Google Colab để tải ảnh hạt đậu lên nhận diện
+if IN_COLAB and RUN_IMAGE_UPLOAD:
+    from google.colab import files
+    for fname, raw in files.upload().items():
+        img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+        X_img, boxes = extract_beans_opencv(img)
+        print(f"Ảnh {fname}: phát hiện {len(X_img)} hạt đậu")
+        if len(X_img) > 0:
+            preds = trained["SVM"].predict(scaler.transform(X_img))
+            vis = img.copy()
+            for i, (pred_i, (_, _, cnt)) in enumerate(zip(preds, boxes), 1):
+                x0, y0, w0, h0 = cv2.boundingRect(cnt)
+                cv2.rectangle(vis, (x0, y0), (x0+w0, y0+h0), (16, 185, 129), 2)
+                cv2.putText(vis, f"#{i}:{CLASS_NAMES[int(pred_i)]}", (x0, max(y0-6, 18)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (16, 185, 129), 2)
+            plt.figure(figsize=(8, 6)); plt.imshow(cv2.cvtColor(vis, cv2.COLOR_BGR2RGB)); plt.axis("off"); plt.show()
+else:
+    print("Hàm OpenCV extract_beans_opencv() sẵn sàng (~35 dòng). Bật RUN_IMAGE_UPLOAD = True trên Colab để tải ảnh lên dự đoán!")
+"""
     )
 
     nb.cells = cells
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         nbf.write(nb, f)
-    print(f"Built All-in-One Google Colab notebook: {OUT_PATH} ({len(cells)} cells)")
+    code_lines = sum(len(c.source.splitlines()) for c in cells if c.cell_type == "code")
+    print(f"Built compact standalone Colab notebook: {OUT_PATH} ({len(cells)} cells, {code_lines} lines of Python code)")
     return OUT_PATH
 
 
