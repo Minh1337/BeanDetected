@@ -6,3 +6,6 @@ seaborn
 openpyxl
 nbformat
 python-docx
+streamlit
+plotly
+opencv-python
