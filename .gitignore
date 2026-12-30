@@ -1,32 +1,6 @@
-# Python
 __pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-.venv/
-venv/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-coverage.xml
+*.pyc
 .ipynb_checkpoints/
-
-# Local configuration and secrets
-.env
-.env.*
-!.env.example
-
-# IDE & OS
-.vscode/
-.idea/
+Dry_Bean_Dataset.csv
 .DS_Store
 Thumbs.db
-*.tmp
-*.lnk
-~$*.docx
-data/images/*.exe
-data/images/*.winmd
-
-# Logs (keep structure)
-results/logs/*.log
